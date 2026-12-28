@@ -32439,15 +32439,15 @@ async function start() {
   ctx.camera = new PerspectiveCamera(60, 1, 0.05, 900);
   ctx.input = makeInput(canvas, settings);
   const Q8 = { low: { cap: 1080, px: 0.8, min: 1.6 }, mid: { cap: 1620, px: 1.75, w: 2560 }, high: { cap: 2160, px: 2.7 }, ultra: { cap: 2880, px: 5 } }[ctx.q] || { cap: 1620, px: 1.75 };
-  const res = ctx.res = { k: 1, s: 1, lo: ctx.q === "low" ? 0.4 : 0.64, bad: 0, good: 0, hold: 3, pen: 6, fix: url.has("rs") ? +url.get("rs") : 0 };
+  const res = ctx.res = { k: 1, s: 1, lo: ctx.q === "low" ? 0.4 : 0.64, bad: 0, good: 0, hold: 3, pen: 6, fix: /*auto27+*/self.__pa ? 1 : /*auto27-*/url.has("rs") ? +url.get("rs") : 0 };
   const rescale = () => {
     const p2 = renderer.getPixelRatio(), P3 = innerWidth * innerHeight * p2 * p2 / 1e6, s2 = res.fix || Math.min(1, Math.max(0.42, Math.sqrt(Q8.px * (Q8.min && p2 > Q8.cap / innerHeight + 0.01 ? 0.86 : 1) * res.k / P3)));
-    res.s = Math.round(s2 * 24) / 24;
+    res.s = /*auto27+*/self.__pa ? __pa.ratio(1)/2 : /*auto27-*/Math.round(s2 * 24) / 24;
     ctx.world?.post?.setScale?.(res.s);
   };
   const size = () => {
     const w5 = innerWidth, h2 = innerHeight, pr = url.get("pr") ? +url.get("pr") : Math.min(devicePixelRatio || 1, Math.max(Q8.cap / h2, Q8.min || 0), (Q8.w || 9999) / w5);
-    renderer.setPixelRatio(pr);
+    renderer.setPixelRatio(/*auto27+*/self.__pa?2:/*auto27-*/pr);
     renderer.setSize(w5, h2);
     ctx.camera.aspect = w5 / h2;
     ctx.camera.updateProjectionMatrix();
