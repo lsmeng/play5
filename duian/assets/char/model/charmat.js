@@ -25,7 +25,7 @@ class SkinModel extends THREE.PhysicalLightingModel {
   }
 }
 import { diffuseColor as diffuseC } from 'three/tsl';
-const CATCH=float(.13);
+const CATCH=uniform(.13);
 export class SkinMaterial extends THREE.MeshPhysicalNodeMaterial {
   constructor(p){ super(p); this.skinWrap=uniform(new THREE.Vector3(.17,.075,.045)); this.skinTint=uniform(new THREE.Vector3(.80,.66,.56)); }
   setupLightingModel(){ return new SkinModel({clearcoat:true,wrap:this.skinWrap,tint:this.skinTint,ao:this.aoMicro,eye:this.eyeMask}); }
@@ -34,7 +34,7 @@ export class ClothMaterial extends THREE.MeshPhysicalNodeMaterial { setupLightin
 // 12-26 10:30 灯修好后重定:贴图里布压到六成,这里再乘 .78(合起来约原来的一半),火光下脸和盔才跳得出来。总导演可微调
 // eye:盔檐阴影里角膜上留一粒小亮点(灯照不到也有),0 = 关;glint:灯在角膜上的高光上限,越小越暗
 const EYEDIR=vec3(-.16,.24,.957);
-export const TUNE=globalThis.__tune={eye:uniform(.22),glint:uniform(.24),skin:uniform(.94),skinc:uniform(new THREE.Vector3(1.07,.93,.79)),oil:uniform(1.25),dry:uniform(.03),pore:uniform(1.35),soot:uniform(.62),cloth:uniform(.78),crumple:uniform(.17),gear:uniform(.85),drab:uniform(.75),drabc:uniform(new THREE.Vector3(1.08,1,.84)),drabe:uniform(new THREE.Vector2(0,.1))}; // drab:中国兵的蓝布往灰里拉多少(史实灰蓝),drabc 灰的偏色(再暖就成土黄,像日兵),drabe 多蓝才算蓝布;只动偏蓝的布,绑腿、带子、日兵不动
+export const TUNE=globalThis.__tune={catch:CATCH,eye:uniform(.22),glint:uniform(.24),skin:uniform(.94),skinc:uniform(new THREE.Vector3(1.07,.93,.79)),oil:uniform(1.25),dry:uniform(.03),soot3:uniform(1),hand3:uniform(1),hdirt:uniform(1),pore:uniform(1.35),soot:uniform(.62),cloth:uniform(.78),crumple:uniform(.17),gear:uniform(.85),drab:uniform(.75),drabc:uniform(new THREE.Vector3(1.08,1,.84)),drabe:uniform(new THREE.Vector2(0,.1))}; // drab:中国兵的蓝布往灰里拉多少(史实灰蓝),drabc 灰的偏色(再暖就成土黄,像日兵),drabe 多蓝才算蓝布;只动偏蓝的布,绑腿、带子、日兵不动
 const OURS=/^(he|feng|luo|cai|gu|qin|tao)$/;
 export const FACEC=uniform(new THREE.Vector3(1,.97,.94));
 const SKINK={}, CLOTHK={}, SOOT={he:.12,feng:.47,luo:.71,cai:.29,gu:.83,qin:.58,tao:.05};
@@ -72,14 +72,14 @@ export function skinMaterial(src,{detail=1,who}={}){
 export function headMaterial(src,{detail=1,who}={}){
   const m=new SkinMaterial(); m.name='face'; const U=uv(), t=texture(src.normalMap,U), raw0=texture(src.map,U).rgb, box=(a,b,c,d)=>smoothstep(a-.002,a+.002,U.x).mul(smoothstep(b-.002,b+.002,U.x).oneMinus()).mul(smoothstep(c-.002,c+.002,U.y)).mul(smoothstep(d-.002,d+.002,U.y).oneMinus()), eye=box(.670,.830,.508,.742).toVar(), mouth=box(.664,1.01,.747,1.01).toVar(); m.eyeMask=eye;
   const skn=max(eye,mouth).oneMinus(), rl=dot(raw0,vec3(.3,.59,.11)), hair=smoothstep(.075,.028,rl).mul(skn).toVar(), base=vec3(t.xy.mul(2).sub(1).mul(detail?.95:.8).mul(eye.oneMinus()),1), p1=texture(poreMap(),U.mul(vec2(38,38))), N=detail?blendN(base,vec3(p1.xyz.mul(2).sub(1).xy.mul(.42).mul(skn).mul(hair.oneMinus()),1)):base;
-  const so1=texture(poreMap(),U.mul(vec2(1.9,1.7)).add(SOOT[who]??.31)).a, so2=texture(poreMap(),U.mul(vec2(7.3,6.7)).add(.6)).a, soot=smoothstep(.50,.72,so1.mul(.72).add(so2.mul(.28))).mul(skn).mul(TUNE.soot).mul(.8).toVar();
+  const so1=texture(poreMap(),U.mul(vec2(1.9,1.7)).add(SOOT[who]??.31)).a, so2=texture(poreMap(),U.mul(vec2(7.3,6.7)).add(.6)).a, soot=smoothstep(.50,.72,so1.mul(.72).add(so2.mul(.28))).mul(skn).mul(TUNE.soot).mul(TUNE.soot3).mul(.8).toVar();
   const ed=U.sub(vec2(.75,.625)).mul(vec2(38,38)), c1=smoothstep(.34,.16,length(ed.sub(vec2(-.30,-.36)).mul(vec2(1.25,.85)))).mul(eye).toVar(), fv=pow(clamp(dot(normalView,positionViewDirection),0,1).oneMinus(),2.2);
   m.colorNode=mix(raw0.mul(mix(vec3(1),vec3(.50,.46,.43),soot)).mul(mix(FACEC.mul(.90),vec3(1),max(eye,mouth))).mul(mix(float(1),float(.36),mouth)).mul(mix(float(1),t.a,.35)),vec3(.62,.60,.56),c1.mul(.24)).min(.86); m.normalNode=normalMap(N.mul(.5).add(.5)); m.clearcoatNormalNode=m.normalNode; const oil=smoothstep(.52,.36,t.b);
   m.roughnessNode=mix(clamp(t.b.add(soot.mul(.16)),.30,1),float(.10),eye); m.metalnessNode=float(0); m.aoNode=t.a.mul(mix(float(1),float(.35),mouth)); m.aoMicro=mix(t.a,float(1),eye); m.clearcoatNode=mix(oil.mul(.15).add(.03).mul(soot.mul(.6).oneMinus()).mul(hair.oneMinus()).mul(mix(float(1),float(.30),fv)),float(.32),eye).mul(mouth.mul(.6).oneMinus()); m.clearcoatRoughnessNode=mix(float(.40),float(.05),eye); m.specularIntensityNode=mix(float(.72),float(.14),hair).mul(smoothstep(.10,.55,t.a)).mul(mix(float(1),float(.45),fv.mul(eye.oneMinus())));
   m.emissiveNode=vec3(1,.92,.82).mul(c1).mul(TUNE.eye).mul(.03); m.ior=1.42; m.side=THREE.DoubleSide; m.shadowSide=THREE.BackSide; return m;
 }
 export function clothMaterial(src,{detail=1,name='cloth',who}={}){
-  const m=new ClothMaterial(); m.name=name; const U=uv(), orm=texture(src.roughnessMap,U), base=nm(src.normalMap,U,float(1)); const w=texture(weaveMap(),U.mul(56)); const fw=max(fwidth(U.x),fwidth(U.y)).mul(56*32); const k=smoothstep(.55,.72,orm.g).mul(smoothstep(.35,.95,fw).oneMinus());           // 只有布(粗糙)才有布纹,皮和铁没有
+  const m=new ClothMaterial(); m.name=name; m.mapT=src.map; const U=uv(), orm=texture(src.roughnessMap,U), base=nm(src.normalMap,U,float(1)); const w=texture(weaveMap(),U.mul(56)); const fw=max(fwidth(U.x),fwidth(U.y)).mul(56*32); const k=smoothstep(.55,.72,orm.g).mul(smoothstep(.35,.95,fw).oneMinus());           // 只有布(粗糙)才有布纹,皮和铁没有
   const cr=texture(crumpleMap(),U.mul(vec2(9,9))), kc=smoothstep(.55,.72,orm.g).mul(TUNE.crumple); const N=detail&&name==='cloth'?blendN(base,vec3(w.xy.mul(2).sub(1).mul(k).mul(.42*detail).add(cr.xy.mul(2).sub(1).mul(kc)),1)):base; const c0=texture(src.map,U).rgb.mul(name==='cloth'?TUNE.cloth.mul(CLOTHK[who]||1):TUNE.gear).min(.8); const c=name==='cloth'&&OURS.test(who||'')?mix(c0,vec3(dot(c0,vec3(.30,.59,.11))).mul(TUNE.drabc),smoothstep(TUNE.drabe.x,TUNE.drabe.y,c0.b.sub(c0.r).div(max(c0.b,.001))).mul(TUNE.drab)):c0;
   m.colorNode=name==='cloth'?c.mul(mix(float(1),w.z.mul(.26).add(.82),k)).mul(cr.z.sub(.36).mul(kc).mul(.7).add(1)):c; m.normalNode=normalMap(N.mul(.5).add(.5)); m.roughnessNode=orm.g; m.metalnessNode=orm.b; m.aoNode=orm.r; m.aoMicro=orm.r; m.side=THREE.DoubleSide; m.specularIntensityNode=float(name==='cloth'?.42:1);
   if(name==='cloth'){ m.sheen=1; m.sheenNode=vec3(.05,.052,.055).mul(k); m.sheenRoughnessNode=float(.55); }
@@ -92,5 +92,5 @@ export function upgrade(root,o={}){ const done=new Map(); root.traverse(x=>{ if(
 const HANDK={he:[1,.98,.95],feng:[.98,.95,.92],luo:[.90,.86,.82],cai:[.86,.80,.74],gu:[1.06,1.05,1.04],qin:[1.03,1.0,.97]};
 export function handMaterial(src,o={}){ const m=skinMaterial(src,o), U=uv(), orm=texture(src.roughnessMap||src.aoMap,U), a=texture(src.map,U).rgb, b=texture(src.map,U).bias(2.6).rgb, n1=texture(poreMap(),U.mul(vec2(2.3,2.1)).add(SOOT[o.who]??.31)).a, n2=texture(poreMap(),U.mul(vec2(7.1,6.3)).add(.2)).a;
   const crease=smoothstep(.50,.92,orm.r).oneMinus().toVar(), dirt=smoothstep(.48,.78,n1).mul(.45), c=mix(a,b,.62), fine=dot(a,vec3(.3,.59,.11)).div(dot(b,vec3(.3,.59,.11)).max(.004)).clamp(.72,1.18), wn=normalWorld.y.mul(.5).add(.5);
-  m.colorNode=c.mul(mix(float(1),fine,.45)).mul(vec3(...(HANDK[o.who]||[1,1,1]))).mul(TUNE.skin).mul(TUNE.skinc).mul(mix(vec3(1),vec3(.42,.33,.27),crease.mul(.85))).mul(mix(vec3(1),vec3(.70,.64,.57),dirt)).mul(n2.mul(.22).add(.89)).mul(mix(vec3(1.02,.97,.95),vec3(1),wn)).mul(vec3(.78,1.12,1.40)) /* 原来偏橘红(红比绿 3.8 倍),按脸的平均肤色和第一人称的手对齐 */.min(.8);
+  m.colorNode=c.mul(mix(float(1),fine,.45)).mul(vec3(...(HANDK[o.who]||[1,1,1]))).mul(TUNE.skin).mul(TUNE.hand3).mul(TUNE.skinc).mul(mix(vec3(1),vec3(.42,.33,.27),crease.mul(.85).mul(TUNE.hdirt))).mul(mix(vec3(1),vec3(.70,.64,.57),dirt.mul(TUNE.hdirt))).mul(n2.mul(.22).add(.89)).mul(mix(vec3(1.02,.97,.95),vec3(1),wn)).mul(vec3(.78,1.12,1.40)) /* 原来偏橘红(红比绿 3.8 倍),按脸的平均肤色和第一人称的手对齐 */.min(.8);
   m.normalNode=normalMap(blendN(nm(src.normalMap,U,float(1)),vec3(nm(poreMap(),U.mul(vec2(34,34)),float(.22)).xy,1)).mul(.5).add(.5)); m.clearcoatNormalNode=m.normalNode; m.roughnessNode=clamp(orm.g.mul(.5).add(.38).add(dirt.mul(.15)),.5,.95); m.clearcoatNode=float(.05).mul(crease.oneMinus()); m.specularIntensityNode=float(.62).mul(crease.mul(.7).oneMinus()); return m; }
