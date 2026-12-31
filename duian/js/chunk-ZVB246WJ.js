@@ -9,7 +9,7 @@ import {
   sunVis,
   texK,
   weld
-} from "./chunk-W3E4I2BA.js";
+} from "./chunk-GKU2GDVE.js";
 import {
   AddEquation,
   AdditiveBlending,
@@ -48,6 +48,7 @@ import {
   LatheGeometry,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
@@ -67,6 +68,7 @@ import {
   SRGBColorSpace,
   Shape,
   ShapeGeometry,
+  Sphere,
   SphereGeometry,
   Texture,
   TextureLoader,
@@ -121,7 +123,7 @@ import {
   vec2,
   vec3,
   vec4
-} from "./chunk-CMFDBABH.js";
+} from "./chunk-DOFNRHOP.js";
 import {
   __export
 } from "./chunk-PZ5AY32C.js";
@@ -12244,6 +12246,7 @@ var HOLE = [WX2, 0.86, 33.9];
 var PILE4 = [5.75, 0, 36.95];
 var CRATE4 = [6.45, 0, 33.75];
 var { sm: sm10, cl: cl12, rnd: rnd5, geo: geo5 } = ch3geo_exports;
+var PI12 = Math.PI;
 function makeWall4(E, K2) {
   const { root, mesh: mesh2, grp, prop, L4 } = K2, { ctx, fx } = E, H2 = {};
   const once = (n, f) => H2[n] || (H2[n] = f());
@@ -12261,15 +12264,23 @@ function makeWall4(E, K2) {
     mesh2(geo5(M), prop, g, "gap4");
     return g;
   });
+  const pw = (T2, y) => {
+    if (y <= T2[0][0]) return T2[0][1];
+    for (let i = 1; i < T2.length; i++) if (y <= T2[i][0]) {
+      const [a, p] = T2[i - 1], [b, q] = T2[i];
+      return p + (q - p) * (y - a) / (b - a);
+    }
+    return -9;
+  }, HL = [[0, 0.66], [0.35, 0.8], [0.72, 0.74], [0.8, 0.6], [1.12, 0.57], [1.2, 0.36], [1.4, 0.3], [1.52, 0.04], [1.6, -0.1]], HR = [[0, 0.8], [0.28, 0.7], [0.6, 0.78], [0.95, 0.76], [1.03, 0.62], [1.34, 0.56], [1.42, 0.44], [1.54, 0.34], [1.6, 0.2]];
   const inHole = (z, y, k = 1) => {
-    const a = (z - HOLE[2]) / (0.74 * k), b = (y - 0.8) / (0.86 * k), n = 0.1 * Math.sin(z * 9.1 + y * 5) + 0.07 * Math.sin(y * 13 + z * 3);
-    return a * a + b * b < 1 + n && y < 1.72;
+    const y1 = 0.8 + (y - 0.8) / k, d = (z - HOLE[2]) / k, n = 0.045 * Math.sin(z * 9.1 + y * 5) + 0.035 * Math.sin(y * 23 + z * 3);
+    return y1 < 1.6 && d > -pw(HL, y1) - n && d < pw(HR, y1) + n;
   };
   const hashB = (a, b) => {
     const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
-  const bricks = (M, pick, seed) => {
+  const bricks = (M, pick, seed, R2) => {
     const h = 0.077, x0 = WX2 - 0.02;
     for (let j = 0; j < 54; j++) {
       const y = j * h, r0 = rnd5(seed + j * 977), wob = 0.42 * fbm2(y * 1.15, 3.7, seed, 3) + 0.16 * r0();
@@ -12285,10 +12296,12 @@ function makeWall4(E, K2) {
           if (r() < (rim ? 0.5 : 0.08)) b[2] -= l * (0.12 + 0.22 * r());
           {
             const u0 = M.uv.n, du = hashB(j, i) * 3.7, dv = hashB(i + 9, j + 31) * 3.1;
-            M.xf(TRS2(...c, (r() - 0.5) * jt, (r() - 0.5) * jt, (r() - 0.5) * jt * 0.6), () => M.box(a, b, { bev: 5e-3, skip: "x-" }));
+            const i0 = M.idx.n;
+            M.xf(TRS2(...c, (r() - 0.5) * jt, (r() - 0.5) * jt, (r() - 0.5) * jt * 0.6), () => M.box(a, b, R2 ? { bev: 5e-3 } : { bev: 5e-3, skip: "x-" }));
+            R2?.push([i0, M.idx.n, yc, zc]);
             for (let q2 = u0; q2 < M.uv.n; q2 += 2) {
-              M.uv.a[q2] += du;
-              M.uv.a[q2 + 1] += dv;
+              M.uv.a[q2] = M.uv.a[q2] * 2.3 + du;
+              M.uv.a[q2 + 1] = M.uv.a[q2 + 1] * 2.3 + dv;
             }
           }
         }
@@ -12309,7 +12322,7 @@ function makeWall4(E, K2) {
       let v = id.get(k);
       if (v === void 0) {
         const z = z0 + i * c + c * 0.6 * (fbm2(i * 0.9, j * 0.9, 23, 2) - 0.5), y = Math.max(0, j * c + c * 0.6 * (fbm2(i * 0.9, j * 0.9, 24, 2) - 0.5)), e = 0.03, x = mortX(z, y), gz = (mortX(z + e, y) - mortX(z - e, y)) / (2 * e), gy = (mortX(z, y + e) - mortX(z, y - e)) / (2 * e), t = 0.8 + 0.5 * fbm2(z * 2.1, y * 2.1, 25, 2) - 0.3 * (1 - sm10(0.1, 0.8, y));
-        v = M.v(x, y, z, 1, -gy, -gz, -z, y, x < WX2 + 0.186 ? 0.55 : 0.95, { tint: [0.27, 0.255, 0.226].map((q) => q * t) });
+        v = M.v(x, y, z, 1, -gy, -gz, -z * 2.3, y * 2.3, x < WX2 + 0.186 ? 0.55 : 0.95, { tint: [0.27, 0.255, 0.226].map((q) => q * t) });
         id.set(k, v);
       }
       return v;
@@ -12400,16 +12413,58 @@ function makeWall4(E, K2) {
     g.userData = { a: mesh2(geo5(a), prop, g, "patch4"), b: mesh2(geo5(b), prop, g, "patch4b"), c: mesh2(geo5(c), prop, g, "rub4") };
     return g;
   });
+  const fall = () => once("fall", () => {
+    const g = grp(root), M = new Mesh3(), R2 = [], r = rnd5(419);
+    bricks(M, (q) => q, 501, R2);
+    const G0 = geo5(M), I = G0.index.array, by = /* @__PURE__ */ new Map();
+    for (const q of R2) {
+      const j = Math.floor(q[2] / 0.154), k = j * 50 + Math.floor((q[3] + j % 2 * 0.13) / 0.3) + (r() < 0.22 ? 1e3 + by.size : 0);
+      (by.get(k) || by.set(k, []).get(k)).push(q);
+    }
+    const P2 = [];
+    for (const L of by.values()) {
+      let n = 0;
+      for (const q of L) n += q[1] - q[0];
+      const ix = new Uint32Array(n);
+      n = 0;
+      let y = 0, z = 0;
+      for (const q of L) {
+        ix.set(I.subarray(q[0], q[1]), n);
+        n += q[1] - q[0];
+        y += q[2] / L.length;
+        z += q[3] / L.length;
+      }
+      const b = new BufferGeometry();
+      for (const k in G0.attributes) b.setAttribute(k, G0.attributes[k]);
+      b.setIndex(new BufferAttribute(ix, 1));
+      b.boundingSphere = new Sphere(new Vector3(WX2 + 0.8, 0.8, HOLE[2]), 2.5);
+      const m = mesh2(b, prop, g, "fall4");
+      m.matrixAutoUpdate = false;
+      m.frustumCulled = false;
+      P2.push({ m, c: new Vector3(WX2 + 0.09, y, z), n: L.length, u: r(), w: r(), s: r() });
+    }
+    g.userData = { P: P2, G0 };
+    return g;
+  });
+  const fv = new Vector3(), fq = new Quaternion(), fe = new Euler(), f1 = new Matrix4(), fI = new Vector3(1, 1, 1);
+  const setF = (q) => {
+    q.m.matrix.compose(fv.copy(q.c).add(q.p), fq.setFromEuler(fe.set(q.a[0], q.a[1], q.a[2])), fI).multiply(f1.makeTranslation(-q.c.x, -q.c.y, -q.c.z));
+    q.m.matrixWorldNeedsUpdate = true;
+  };
+  const restY = (x, z) => {
+    const d = Math.abs(x - WX2 - 0.43);
+    return Math.max(0.035 + Math.max(0, moundY(x, z)), Math.abs(z - HOLE[2]) < 0.8 && d < 0.3 && T.n ? 0.05 + T.n * 0.165 : 0);
+  };
   const uGl = uniform(1);
   const haze2 = () => once("haze", () => {
     const g = grp(root);
-    [[-3.3, 3.4, 2.9, 0.86, 0], [-1.35, 2.7, 2.3, 0.42, 0.37]].forEach(([x, w, h, al, o], i) => {
+    [[-9.6, 12, 5.6, 0.8, 0]].forEach(([x, w, h, al, o], i) => {
       const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
       m.name = "haze4" + i;
       m.fog = false;
       const u = uv$1(), p = u.sub(0.5).mul(2), n = texture(MACRO, u.mul(vec2(0.34, 0.26)).add(vec2(time.mul(0.011).add(o), time.mul(-7e-3)))).g, n2 = texture(MACRO, u.mul(vec2(0.9, 0.7)).add(vec2(time.mul(-0.021), o))).g;
-      const f = smoothstep(1, 0.35, p.x.abs()).mul(smoothstep(1, 0.25, p.y.abs()));
-      m.colorNode = vec3(0.5, 0.6, 0.73).mul(n.mul(0.55).add(n2.mul(0.35)).add(0.42)).mul(smoothstep(-1.1, 0.5, p.y).mul(0.65).add(0.35)).mul(uGl);
+      const f = smoothstep(1, 0.1, p.x.abs()).mul(smoothstep(1, 0, p.y)).mul(smoothstep(-1, -0.25, p.y));
+      m.colorNode = vec3(0.5, 0.6, 0.73).mul(n.mul(0.55).add(n2.mul(0.35)).add(0.42)).mul(uGl);
       m.opacityNode = f.mul(al).mul(smoothstep(0.18, 0.62, n.mul(0.65).add(n2.mul(0.35))).mul(0.45).add(0.55));
       const q = new Mesh(new PlaneGeometry(w, h), m);
       q.position.set(x, h / 2 - 0.35, HOLE[2]);
@@ -12420,12 +12475,13 @@ function makeWall4(E, K2) {
     });
     return g;
   });
-  const NL = 9;
+  const NL = 10;
   const sacks = () => once("sacks", () => {
     const g = grp(root), P2 = [];
     for (let i = 0; i < NL; i++) {
-      const M = new Mesh3(), y = 0.02 + i * 0.165, w = [1.5, 1.55, 1.6, 1.58, 1.5, 1.4, 1.25, 1, 0.8][i];
+      const M = new Mesh3(), y = 0.02 + i * 0.165, w = [1.5, 1.55, 1.6, 1.58, 1.5, 1.45, 1.38, 1.25, 1.12, 0.98][i];
       loose3(M, i % 2 ? [[WX2 + 0.42, HOLE[2] - w * 0.28, Math.PI / 2 + 0.04], [WX2 + 0.44, HOLE[2] + w * 0.28, Math.PI / 2 - 0.05]] : [[WX2 + 0.42, HOLE[2] - w * 0.44, Math.PI / 2 - 0.06, { L: 0.62 }], [WX2 + 0.45, HOLE[2] + 0.02, Math.PI / 2 + 0.03], [WX2 + 0.41, HOLE[2] + w * 0.44, Math.PI / 2 + 0.08, { L: 0.62 }]], y, 840 + i, 1, { L: i % 2 ? w * 0.6 : 0.66, W: 0.42, H: 0.18, load: 0.35 });
+      if (i === NL - 1) for (const q of [6.5, 7.5, 8.5]) loose3(M, [[WX2 + 0.16, HOLE[2] + (q - 7.5) * 0.12, Math.PI / 2]], 0.02 + q * 0.165, 870 + q * 2, 1, { L: 0.95, W: 0.34, H: 0.18, load: 0.35 });
       P2.push(mesh2(geo5(M), prop, g, "lay4_" + i));
     }
     g.userData.P = P2;
@@ -12441,11 +12497,35 @@ function makeWall4(E, K2) {
     const M = new Mesh3();
     crate3(M, CRATE4[0], 0, CRATE4[2], 0.62, 0.36, 0.4, 0.2, 0.34);
     {
-      const st = { a: "paint", b: "rust", blend: 0.12, grime: 0.3, dust: 0.1, tint: [0.13, 0.135, 0.14] };
-      M.mat(st);
-      for (let i = 0; i < 5; i++) M.xf(TRS2(CRATE4[0] - 0.2 + i * 0.095, 0.335, CRATE4[2] + 0.02 * (i % 2), 0.2 + (i - 2) * 0.05, 0.1 * (i % 2 ? 1 : -1), (i - 2) * 0.05), () => M.box([-0.016, -0.02, -0.034], [0.016, 0.115, 0.034], { bev: 5e-3, seg: 0.05 }));
-      M.xf(TRS2(CRATE4[0] - 0.38, 0.018, CRATE4[2] + 0.27, 0.7, 0, 0), () => M.box([-0.034, 0, -0.1], [0.034, 0.03, 0.1], { bev: 5e-3, seg: 0.05 }));
-      M.xf(TRS2(CRATE4[0] - 0.47, 0.018, CRATE4[2] + 0.1, -0.4, 0, 0), () => M.box([-0.034, 0, -0.1], [0.034, 0.03, 0.1], { bev: 5e-3, seg: 0.05 }));
+      const st = { a: "paint", b: "rust", blend: 0.1, grime: 0.26, dust: 0.08, tint: [0.105, 0.11, 0.118] }, one = () => {
+        let y = 0, z = 0;
+        const N = 8, sh = 0.0205;
+        for (let i = 0; i < N; i++) {
+          const an2 = (i - (N - 1) / 2) * 0.07;
+          M.mat({ ...st, tint: st.tint.map((c) => c * (i === N - 1 ? 1.25 : 1)) });
+          M.xf(TRS2(0, y, z, 0, an2, 0), () => {
+            M.box([-0.0118, 0, -0.031], [0.0118, sh + 22e-4, 0.031], { bev: 3e-3, seg: 0.05 });
+            if (i < N - 1) for (const q of [-0.012, 0.014]) M.box([-0.013, -1e-3, q - 22e-4], [0.013, sh + 3e-3, q + 22e-4], { bev: 1e-3 });
+          });
+          y += Math.cos(an2) * sh;
+          z += Math.sin(an2) * sh;
+        }
+        const an = N / 2 * 0.07;
+        M.xf(TRS2(0, y, z, 0, an, 0), () => {
+          M.mat(st);
+          for (const s of [-1, 1]) M.box([s * 95e-4 - 22e-4, 0, -0.029], [s * 95e-4 + 22e-4, 8e-3, 0.02], { bev: 1e-3 });
+          M.mat({ a: "rust", grime: 0.1, tint: [0.8, 0.58, 0.25] });
+          M.box([-62e-4, 1e-3, -0.026], [62e-4, 0.0115, 0.018], { bev: 45e-4 });
+          M.mat({ a: "rust", grime: 0.1, tint: [0.62, 0.36, 0.2] });
+          M.box([-36e-4, 2e-3, 0.018], [36e-4, 95e-4, 0.031], { bev: 34e-4 });
+        });
+        M.mat(st);
+        M.xf(TRS2(0, 0, 0, 0, -0.26, 0), () => M.box([-0.0145, -5e-3, -0.034], [0.0145, 1e-3, 0.034], { bev: 2e-3 }));
+      };
+      const X2 = CRATE4[0], Z = CRATE4[2];
+      for (const [dx, dy, dz, ry, rx, rz] of [[-0.21, 0.272, 0.03, 0.1, 0.06, 0.1], [-0.135, 0.262, -0.02, -0.06, -0.03, 0.04], [-0.06, 0.278, 0.02, 0.05, 0.05, -0.05], [0.02, 0.266, 0, -0.12, 0.02, 0.07], [0.1, 0.28, 0.03, 0.08, -0.04, -0.03], [0.18, 0.258, -0.03, -0.05, 0.07, -0.13]]) M.xf(TRS2(X2 + dx, dy, Z + dz, ry, rx, rz), one);
+      M.xf(TRS2(X2 - 0.4, 0.016, Z + 0.24, 0.7, 0, PI12 / 2), one);
+      M.xf(TRS2(X2 - 0.47, 0.016, Z + 0.02, -0.5, 0, PI12 / 2), one);
     }
     mesh2(geo5(M), prop, g, "crate4");
     g.userData.P = P2;
@@ -12572,6 +12652,42 @@ function makeWall4(E, K2) {
     }
     if (tg.m.geometry === tg.g0 || tg.m.geometry === tg.g1) tg.m.geometry = v ? tg.g1 : tg.g0;
   };
+  let bx = null;
+  const boxOff = (v) => {
+    if (!bx) {
+      if (!v) return;
+      let r = root;
+      while (r.parent) r = r.parent;
+      bx = [];
+      r.traverse((m) => {
+        if (!m.isMesh || m.name !== "rubble_in" || !m.geometry?.index) return;
+        const g0 = m.geometry, P2 = g0.attributes.position, I = g0.index, K3 = [];
+        let n = 0;
+        for (let i = 0; i < I.count; i += 3) {
+          let on = true, y = 0;
+          for (let j = 0; j < 3; j++) {
+            const q = I.getX(i + j), px = P2.getX(q), pz = P2.getZ(q);
+            y = Math.max(y, P2.getY(q));
+            if (px < 5.7 || px > 7.06 || pz < 37.02 || pz > 38.36) on = false;
+          }
+          if (on && y > 0.1) {
+            n++;
+            continue;
+          }
+          K3.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+        }
+        if (!n) return;
+        const g1 = new BufferGeometry();
+        for (const k in g0.attributes) g1.setAttribute(k, g0.attributes[k]);
+        g1.setIndex(K3);
+        g1.boundingSphere = g0.boundingSphere;
+        g1.boundingBox = g0.boundingBox;
+        bx.push({ m, g0, g1 });
+      });
+      if (!bx.length) bx = null;
+    }
+    for (const q of bx || []) if (q.m.geometry === q.g0 || q.m.geometry === q.g1) q.m.geometry = v ? q.g1 : q.g0;
+  };
   const api = {
     H: H2,
     HOLE,
@@ -12585,7 +12701,9 @@ function makeWall4(E, K2) {
     // 'whole' 补得好好的 | 'hole' 倒了 | 'off'
     patch(s) {
       T.s = s;
+      if (s !== "hole") api.fallOff();
       trim(s !== "off");
+      boxOff(s !== "off");
       if (s === "hole" || H2.haze) haze2().visible = s === "hole";
       {
         const off = s !== "off";
@@ -12619,6 +12737,113 @@ function makeWall4(E, K2) {
       if (H2.patch) {
         H2.patch.userData.b.position.x = k * 0.16;
         H2.patch.userData.b.rotation.z = -k * 0.05;
+      }
+    },
+    /* 换成一坨坨的;顶一下 k 0→1:离撞的那一头近的出来得多,缝里透光 */
+    loose(k) {
+      const g = fall(), F0 = g.userData;
+      if (!F0.on) {
+        F0.on = 1;
+        g.visible = true;
+        if (F0.bk) F0.bk.visible = false;
+        if (H2.patch) H2.patch.userData.b.visible = false;
+        for (const q of F0.P) {
+          q.m.visible = true;
+          q.p = new Vector3();
+          q.a = [0, 0, 0];
+          q.v = null;
+          q.st = 0;
+        }
+      }
+      for (const q of F0.P) if (!q.v) {
+        const d = Math.exp(-((q.c.y - 0.95) ** 2 + (q.c.z - HOLE[2]) ** 2) * 2.6), e = k * d * (0.6 + 0.8 * q.u);
+        q.p.set(0.17 * e, -0.012 * e, (q.w - 0.5) * 0.03 * e);
+        q.a = [(q.s - 0.5) * 0.16 * e, (q.w - 0.5) * 0.3 * e, -(0.1 + 0.3 * q.u) * e];
+        setF(q);
+      }
+    },
+    /* 塌:pw 劲头。n 不为空时只掉当中最松的那几坨 */
+    burst(pw2 = 1, n = 0) {
+      const F0 = fall().userData;
+      if (!F0.on) this.loose(1);
+      const L = F0.P.filter((q) => !q.v).sort((a, b) => Math.hypot(a.c.y - 1.05, a.c.z - HOLE[2]) - Math.hypot(b.c.y - 1.05, b.c.z - HOLE[2]));
+      (n ? L.slice(0, n) : L).forEach((q) => {
+        const h = q.c.y - 1;
+        q.d = (n ? 0.04 : 0.02) + 0.16 * Math.abs(h) + (h > 0 ? 0.24 * h : 0.1 * -h) + 0.14 * q.u;
+        q.v = [pw2 * (1.5 + 1.9 * q.w - (h < 0 ? -0.9 * h : 0) * 1.2), 0.5 * q.s * pw2, (q.c.z - HOLE[2]) * 0.7 + (q.u - 0.5) * 1.1];
+        q.o = [(q.u - 0.5) * 7, (q.s - 0.5) * 6, -(2.2 + 5.5 * q.w) * pw2];
+        q.st = 1;
+      });
+    },
+    /* 走一步;返回还没停稳的坨数。hit(x,y,z,快慢) 落地时叫一声 */
+    fallStep(dt, hit) {
+      const F0 = H2.fall?.userData;
+      if (!F0?.on || F0.done) return 0;
+      let n = 0;
+      for (const q of F0.P) {
+        if (!q.st) {
+          if (!q.v) n++;
+          continue;
+        }
+        if (q.d > 0) {
+          q.d -= dt;
+          n++;
+          continue;
+        }
+        if (q.st === 2) continue;
+        n++;
+        q.v[1] -= 9.8 * dt;
+        q.p.x += q.v[0] * dt;
+        q.p.y += q.v[1] * dt;
+        q.p.z += q.v[2] * dt;
+        for (let i = 0; i < 3; i++) q.a[i] += q.o[i] * dt;
+        const x = q.c.x + q.p.x, z = q.c.z + q.p.z, y = q.c.y + q.p.y, f = restY(x, z) + 0.02 * q.u;
+        if (y < f && q.v[1] < 0) {
+          const sp = -q.v[1];
+          q.p.y += f - y;
+          if (sp > 1.2) hit?.(x, f, z, sp);
+          if (sp < 1.1) {
+            q.st = 2;
+            const k = Math.round(q.a[2] / (PI12 / 2)) * PI12 / 2;
+            q.a[2] = k + (q.u - 0.5) * 0.3;
+            q.a[0] = (q.s - 0.5) * 0.35;
+          } else {
+            q.v = [q.v[0] * 0.55, sp * (0.16 + 0.12 * q.s), q.v[2] * 0.5];
+            for (let i = 0; i < 3; i++) q.o[i] *= 0.5;
+          }
+        }
+        setF(q);
+      }
+      if (!n && !F0.done) {
+        F0.done = 1;
+        const G0 = F0.G0, b = G0.clone(), X2 = b.attributes.position, N = b.attributes.normal, S3 = /* @__PURE__ */ new Set(), v = new Vector3(), nm = new Matrix3();
+        for (const q of F0.P) {
+          nm.setFromMatrix4(q.m.matrix);
+          S3.clear();
+          for (const i of q.m.geometry.index.array) {
+            if (S3.has(i)) continue;
+            S3.add(i);
+            v.fromBufferAttribute(X2, i).applyMatrix4(q.m.matrix);
+            X2.setXYZ(i, v.x, v.y, v.z);
+            v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+            N.setXYZ(i, v.x, v.y, v.z);
+          }
+          q.m.visible = false;
+        }
+        b.computeBoundingSphere();
+        if (F0.bk) {
+          F0.bk.parent.remove(F0.bk);
+          F0.bk.geometry.dispose();
+        }
+        F0.bk = mesh2(b, prop, H2.fall, "fall4b");
+        F0.bk.frustumCulled = false;
+      }
+      return n;
+    },
+    fallOff() {
+      if (H2.fall) {
+        H2.fall.visible = false;
+        H2.fall.userData.on = H2.fall.userData.done = 0;
       }
     },
     sacks(n) {
@@ -12659,6 +12884,23 @@ function makeWall4(E, K2) {
     get piled() {
       return T.pn;
     },
+    /* 单独一包,原点在包底当中:压手榴弹的那包 */
+    loosePack() {
+      if (!H2.pack) {
+        const g = grp(root), g0 = pile2().userData.P[4].geometry.clone();
+        g0.computeBoundingBox();
+        const b = g0.boundingBox;
+        g0.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+        g0.computeBoundingBox();
+        g0.computeBoundingSphere();
+        mesh2(g0, prop, g, "pack4").frustumCulled = false;
+        H2.pack = g;
+      }
+      H2.pack.visible = true;
+      H2.pack.scale.set(1, 1, 1);
+      H2.pack.rotation.set(0, 0, 0);
+      return H2.pack;
+    },
     cross(i, z, y, k = 1, x = WX2) {
       if (k <= 0) {
         if (H2["x" + i]) H2["x" + i].visible = false;
@@ -12683,7 +12925,9 @@ function makeWall4(E, K2) {
       g.userData.o.visible = k > 0.02;
     },
     reset() {
+      api.fallOff();
       for (const k in H2) if (H2[k]?.isObject3D) H2[k].visible = false;
+      boxOff(false);
       T.s = "off";
       T.n = T.pn = 0;
     }
@@ -12702,7 +12946,7 @@ function makeWall4(E, K2) {
 
 // src/props/ch4out.js
 var V8 = Vector3;
-var { PI: PI12, cl: cl13, sm: sm11, lerp: lerp8, geo: geo6, rnd: rnd6 } = ch3geo_exports;
+var { PI: PI13, cl: cl13, sm: sm11, lerp: lerp8, geo: geo6, rnd: rnd6 } = ch3geo_exports;
 var FH9 = FH;
 var RAILZ = 112.42;
 var MAN = [5.5, 0.7, 112.78];
@@ -12939,7 +13183,7 @@ function makeOut4(E, K2) {
           o.position.y = y;
           H2.lamp.add(o);
         }
-        const t = new Mesh(new TorusGeometry(0.062, 5e-3, 5, 18, PI12), dk);
+        const t = new Mesh(new TorusGeometry(0.062, 5e-3, 5, 18, PI13), dk);
         t.position.y = 0.08;
         H2.lamp.add(t);
         const gm = glowMat("manlamp4"), uL = H2.uL = uniform(1);
@@ -12948,7 +13192,7 @@ function makeOut4(E, K2) {
           return vec4(vec3(1, 0.62, 0.26).mul(smoothstep(0.17, 0.03, d).mul(4.2).add(smoothstep(1, 0, d).pow(3).mul(0.85))).mul(uL), 1);
         })();
         const q = new Mesh(new PlaneGeometry(0.85, 0.85), gm);
-        q.rotation.y = PI12;
+        q.rotation.y = PI13;
         q.position.z = -0.03;
         q.renderOrder = 7;
         q.layers.enable(2);
@@ -13019,7 +13263,7 @@ function makeOut4(E, K2) {
       m.colorNode = Fn(() => vec4(tn.rgb.mul(uL).mul(sin(uT.mul(7.3).add(uW)).mul(sin(uT.mul(3.1))).mul(0.07).add(1)), 1))();
       m.opacityNode = smoothstep(0.1, 0.75, tn.a).mul(uA).mul(smoothstep(0, 0.015, q.x)).mul(smoothstep(1, 0.985, q.x));
       const o = new Mesh(new PlaneGeometry(1, 1), m);
-      o.rotation.y = PI12;
+      o.rotation.y = PI13;
       o.frustumCulled = false;
       o.layers.enable(2);
       o.visible = false;
@@ -13144,7 +13388,7 @@ function makeOut4(E, K2) {
         }
         uB.value *= Math.exp(-dt * 4.2);
         if (H2.paper.visible) {
-          H2.paper.rotation.set(0.12 + 0.1 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 6.1), PI12, 0.1 + 0.05 * Math.sin(t * 1.7));
+          H2.paper.rotation.set(0.12 + 0.1 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 6.1), PI13, 0.1 + 0.05 * Math.sin(t * 1.7));
         }
         if (H2.arm.visible) {
           ARM.forEach((a, i) => {
@@ -13199,7 +13443,7 @@ function makeOut4(E, K2) {
         M.box([0.17, w.y0 + 0.02, w.z1 - 0.1], [0.25, w.y0 + 1.1 + r() * 0.4, w.z1 - 0.03]);
         M.xf(TRS2(0.2, w.y1 - 0.06, zc - 0.3, 0, 0.25, 0), () => M.box([-0.03, -0.03, -0.65], [0.03, 0.03, 0.5]));
         stack3(M, 0.52, w.z0 - 0.25, 1.02, w.z1 - 0.75, FH9, 0.62, 900 + zc | 0, 1, { taper: 0.1, topMiss: 0.3 });
-        loose3(M, [[0.26, w.z0 + 0.4, PI12 / 2]], w.y0, 950 + zc | 0, 1, { L: 0.72, W: 0.4, H: 0.16 });
+        loose3(M, [[0.26, w.z0 + 0.4, PI13 / 2]], w.y0, 950 + zc | 0, 1, { L: 0.72, W: 0.4, H: 0.16 });
       }
       mesh2(geo6(M), prop, g, "win4");
       {
@@ -13257,7 +13501,7 @@ function makeOut4(E, K2) {
         const tm = new MeshBasicNodeMaterial({ fog: false });
         tm.color.setRGB(16e-4, 16e-4, 2e-3);
         const tr = new Mesh(new PlaneGeometry(1, 1), tm);
-        tr.rotation.x = -PI12 / 2;
+        tr.rotation.x = -PI13 / 2;
         const x0 = DIG[0] + 5, x1 = -3.2, z0 = DIG[1] - 0.6, z1 = 45;
         tr.scale.set(Math.hypot(x1 - x0, z1 - z0), 1.5, 1);
         tr.rotation.z = -Math.atan2(z1 - z0, x1 - x0);
@@ -13473,7 +13717,7 @@ function makeOut4(E, K2) {
       };
       m.emissiveNode = Fn(() => glint(8e-3).mul(smoothstep(-0.015, -0.085, sole())))();
       const q = new PlaneGeometry(0.18, 0.42);
-      q.rotateX(-PI12 / 2);
+      q.rotateX(-PI13 / 2);
       const q2 = q.clone(), U = q2.attributes.uv;
       for (let i = 0; i < U.count; i++) U.setX(i, 1 - U.getX(i));
       const dm = m.clone();
@@ -13482,7 +13726,7 @@ function makeOut4(E, K2) {
         return smoothstep(1, 0.62, p.length().add(sin(w.x.mul(61)).mul(sin(w.y.mul(53))).mul(0.12))).mul(0.9);
       })();
       dm.emissiveNode = Fn(() => glint(4e-3).mul(smoothstep(0.75, 0.3, uv$1().sub(0.5).length().mul(2))))();
-      const dg = new PlaneGeometry(2, 2).rotateX(-PI12 / 2);
+      const dg = new PlaneGeometry(2, 2).rotateX(-PI13 / 2);
       const PT = [[12.6, 44.7], [11.2, 43.6], [9.6, 42.4], [8.2, 41], [7, 39.4], [5.9, 37.6], [4.9, 35.4], [4.2, 33.4], [3.9, 31], [3.7, 28.5], [3.6, 26]];
       const ray = new Raycaster(), FL = [];
       ray.layers.enableAll();
@@ -13522,7 +13766,7 @@ function makeOut4(E, K2) {
           g.add(e);
         }
       }
-      const pd = new Mesh(new CircleGeometry(0.52, 28).rotateX(-PI12 / 2), m.clone());
+      const pd = new Mesh(new CircleGeometry(0.52, 28).rotateX(-PI13 / 2), m.clone());
       pd.material.emissiveNode = Fn(() => glint(4e-3).mul(smoothstep(0.48, 0.3, uv$1().sub(0.5).length())))();
       pd.material.opacityNode = Fn(() => smoothstep(0.5, 0.4, uv$1().sub(0.5).length()).mul(0.8))();
       pd.position.set(12.95, 0.016, 44.85);
@@ -13642,7 +13886,7 @@ function makeOut4(E, K2) {
       }
       const M2 = new Mesh3();
       for (let i = 0; i < 34; i++) {
-        const a = i / 34 * 2 * PI12, cz = Math.cos(a), sy = Math.sin(a), q = 1 / Math.max(Math.abs(cz) / HW, Math.abs(sy) / HH), s = 0.028 + 0.02 * r();
+        const a = i / 34 * 2 * PI13, cz = Math.cos(a), sy = Math.sin(a), q = 1 / Math.max(Math.abs(cz) / HW, Math.abs(sy) / HH), s = 0.028 + 0.02 * r();
         M2.xf(TRS2(hx - 0.05 - r() * 0.09, hy + sy * q * 1.1, hz + cz * q * 1.1, (r() - 0.5) * 0.5, (r() - 0.5) * 0.5, (r() - 0.5) * 0.5), () => oldBrick(M2, 0.062, s * 0.7, s, q9, { red: i % 4 !== 1, near: true }));
       }
       M2.mat({ a: "broken", b: "plaster", blend: 0.35, grime: 0.6, tint: [0.25, 0.2, 0.165] });
@@ -13688,7 +13932,7 @@ function makeOut4(E, K2) {
         })();
         const q = H2.gl = new Mesh(new PlaneGeometry(0.3, 0.3), gm);
         q.position.set(0.02, 0.05, -0.01);
-        q.rotation.y = PI12 / 2;
+        q.rotation.y = PI13 / 2;
         q.renderOrder = 5;
         l.add(q);
       }
@@ -13713,7 +13957,7 @@ function makeOut4(E, K2) {
           return vec4(vec3(1, 0.56, 0.17).mul(e.mul(0.8).mul(n).add(smoothstep(1, 0.4, d).mul(0.03))).mul(u), 1);
         })();
         H2.seam = new Mesh(new PlaneGeometry(HW * 2 * 1.035, HH * 2 * 1.05), sm1);
-        H2.seam.rotation.y = PI12 / 2;
+        H2.seam.rotation.y = PI13 / 2;
         H2.seam.position.set(fx2 + 0.014, hy, hz);
         H2.seam.renderOrder = 5;
         g.add(H2.seam);
@@ -13860,10 +14104,10 @@ function makeOut4(E, K2) {
 
 // src/props/ch4.js
 var V9 = Vector3;
-var { PI: PI13, cl: cl14, sm: sm12, lerp: lerp9, geo: geo7, rnd: rnd7 } = ch3geo_exports;
+var { PI: PI14, cl: cl14, sm: sm12, lerp: lerp9, geo: geo7, rnd: rnd7 } = ch3geo_exports;
 var FH10 = FH;
 var D6 = DESK;
-var TAU6 = PI13 * 2;
+var TAU6 = PI14 * 2;
 var T4 = [14.6, 0, 43.25];
 var DH = D6.h;
 var SX = 0.52;
@@ -13932,7 +14176,7 @@ function makeCh4(E, { c3, tLetter }) {
       const M = new Mesh3(), r = rnd7(41);
       for (const [k, w] of [["tao", 0.42], ["qin", 0.38], ["he", 0.4], ["feng", 0.38], ["luo", 0.42]]) {
         const [x, z, a] = SEATS[k];
-        crate3(M, x, 0, z, w, 0.42, 0.34, a * PI13 / 180 + (r() - 0.5) * 0.3, 0.34 + 0.08 * r());
+        crate3(M, x, 0, z, w, 0.42, 0.34, a * PI14 / 180 + (r() - 0.5) * 0.3, 0.34 + 0.08 * r());
       }
       mesh2(geo7(M), prop, root, "seats");
     },
@@ -13969,7 +14213,7 @@ function makeCh4(E, { c3, tLetter }) {
       H2.flame.renderOrder = H2.halo.renderOrder = 5;
     },
     () => {
-      const g = H2.clk = grp(root, ...CLK4, PI13);
+      const g = H2.clk = grp(root, ...CLK4, PI14);
       mesh2(geo7(clockMesh()), prop, g, "clock");
       const fm = new MeshStandardNodeMaterial({ map: dialTex(), roughness: 0.82 });
       fm.name = "dial4";
@@ -13995,10 +14239,10 @@ function makeCh4(E, { c3, tLetter }) {
       const br = new MeshStandardNodeMaterial({ color: 10122294, metalness: 0.8, roughness: 0.36 });
       br.name = "clkring4";
       mesh2(new TorusGeometry(0.173, 55e-4, 8, 48), br, g, "ring", false).position.z = 0.032;
-      mesh2(new CylinderGeometry(75e-4, 75e-4, 0.01, 16).rotateX(PI13 / 2), br, g, "hub", false).position.z = 0.024;
+      mesh2(new CylinderGeometry(75e-4, 75e-4, 0.01, 16).rotateX(PI14 / 2), br, g, "hub", false).position.z = 0.024;
       H2.pend = grp(g, 0, -0.19, -4e-3);
       mesh2(new CylinderGeometry(18e-4, 18e-4, 0.13, 8).translate(0, -0.065, 0.024), br, H2.pend, "rod", false);
-      mesh2(new CylinderGeometry(0.026, 0.026, 6e-3, 28).rotateX(PI13 / 2).translate(0, -0.135, 0.026), br, H2.pend, "bob", false);
+      mesh2(new CylinderGeometry(0.026, 0.026, 6e-3, 28).rotateX(PI14 / 2).translate(0, -0.135, 0.026), br, H2.pend, "bob", false);
       clock.pose();
     },
     () => {
@@ -14037,7 +14281,7 @@ function makeCh4(E, { c3, tLetter }) {
         q.position.x = q.position.z = 0;
         H2.glasses.add(q);
       }
-      H2.letter = grp(H2.table, 14.52 - T4[0], DH + 1e-3, 43.72 - T4[2], PI13 + 0.25);
+      H2.letter = grp(H2.table, 14.52 - T4[0], DH + 1e-3, 43.72 - T4[2], PI14 + 0.25);
       kids[0].position.set(0, 2e-3, 0);
       H2.letter.add(kids[0]);
       H2.glasses.visible = H2.letter.visible = false;
@@ -14075,7 +14319,7 @@ function makeCh4(E, { c3, tLetter }) {
     const pat = (a, y, w, h) => {
       const c = Math.cos(a), s = Math.sin(a);
       M.mat({ a: "rust", b: "rust", blend: 0.2, grime: 0.2, tint: [0.4, 0.35, 0.3] });
-      M.xf(TRS2(c * 0.1755, y, s * 0.1755, 0, PI13 / 2 - a, 0), () => {
+      M.xf(TRS2(c * 0.1755, y, s * 0.1755, 0, PI14 / 2 - a, 0), () => {
         M.box([-w / 2, -h / 2, -2e-3], [w / 2, h / 2, 35e-4], { bev: 15e-4 });
         for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.tube([[i * (w / 2 - 7e-3), j * (h / 2 - 7e-3), 3e-3], [i * (w / 2 - 7e-3), j * (h / 2 - 7e-3), 62e-4]], 34e-4, 7);
       });
@@ -14126,7 +14370,7 @@ function makeCh4(E, { c3, tLetter }) {
           }
           tk += dt;
           if (H2.hs) H2.hs.rotation.z = -(Math.floor(t) % 60 + 0.35 * Math.exp(-tk * 22) * Math.cos(tk * 70)) / 60 * TAU6;
-          if (H2.pend) H2.pend.rotation.z = Math.sin(T02 * PI13) * 0.16;
+          if (H2.pend) H2.pend.rotation.z = Math.sin(T02 * PI14) * 0.16;
         }
       }
     };
@@ -15982,4 +16226,4 @@ export {
   LAMP4,
   SEATS
 };
-//# sourceMappingURL=chunk-URZLV3EW.js.map
+//# sourceMappingURL=chunk-ZVB246WJ.js.map

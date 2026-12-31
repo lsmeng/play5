@@ -15,7 +15,7 @@ import {
   PlaneGeometry,
   PointLight,
   Vector3
-} from "./chunk-CMFDBABH.js";
+} from "./chunk-DOFNRHOP.js";
 import "./chunk-PZ5AY32C.js";
 
 // src/core/stub_world.js
@@ -193,4 +193,4 @@ async function create(ctx) {
 export {
   create
 };
-//# sourceMappingURL=stub_world-EMQELLKP.js.map
+//# sourceMappingURL=stub_world-SOAFCRSR.js.map

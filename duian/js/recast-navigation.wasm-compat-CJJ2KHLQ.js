@@ -1,6 +1,6 @@
 import "./chunk-PZ5AY32C.js";
 
-// node_modules/@recast-navigation/wasm/dist/recast-navigation.wasm-compat.js
+// ../../../node_modules/@recast-navigation/wasm/dist/recast-navigation.wasm-compat.js
 var Recast = /* @__PURE__ */ (() => {
   return (async function(moduleArg = {}) {
     var moduleRtn;
@@ -8710,4 +8710,4 @@ var recast_navigation_wasm_compat_default = Recast;
 export {
   recast_navigation_wasm_compat_default as default
 };
-//# sourceMappingURL=recast-navigation.wasm-compat-KJYINRVH.js.map
+//# sourceMappingURL=recast-navigation.wasm-compat-CJJ2KHLQ.js.map

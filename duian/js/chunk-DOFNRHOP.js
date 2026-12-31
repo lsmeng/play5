@@ -5,7 +5,7 @@ import {
 // private:state
 var state_default = {};
 
-// node_modules/three/build/three.core.js
+// ../../../node_modules/three/build/three.core.js
 var REVISION = "188";
 var MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
 var TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -32523,7 +32523,7 @@ if (typeof window !== "undefined") {
   }
 }
 
-// node_modules/three/build/three.webgpu.js
+// ../../../node_modules/three/build/three.webgpu.js
 var three_webgpu_exports = {};
 __export(three_webgpu_exports, {
   ACESFilmicToneMapping: () => ACESFilmicToneMapping,
@@ -33165,7 +33165,7 @@ __export(three_webgpu_exports, {
   warnOnce: () => warnOnce
 });
 
-// node_modules/three/build/three.nodes.js
+// ../../../node_modules/three/build/three.nodes.js
 var NodeShaderStage = {
   VERTEX: "vertex",
   FRAGMENT: "fragment"
@@ -53057,7 +53057,7 @@ var Three_Nodes = /* @__PURE__ */ Object.freeze({
   xor
 });
 
-// node_modules/three/build/three.webgpu.js
+// ../../../node_modules/three/build/three.webgpu.js
 var NodeMaterialInstance = class extends Material {
   /**
    * Constructs a new node material instance.
@@ -84520,6 +84520,7 @@ export {
   BufferGeometry,
   InterleavedBuffer,
   InterleavedBufferAttribute,
+  MeshBasicMaterial,
   Mesh,
   SkinnedMesh,
   Bone,
@@ -84717,4 +84718,4 @@ three/build/three.webgpu.js:
    * SPDX-License-Identifier: MIT
    *)
 */
-//# sourceMappingURL=chunk-CMFDBABH.js.map
+//# sourceMappingURL=chunk-DOFNRHOP.js.map

@@ -8,7 +8,7 @@ import {
   makeCards,
   murk,
   softShadow
-} from "./chunk-4GYBJYQ3.js";
+} from "./chunk-P6KHXRWL.js";
 import {
   AF,
   BK,
@@ -55,7 +55,7 @@ import {
   uberMaterial,
   weld,
   windowMaterial
-} from "./chunk-W3E4I2BA.js";
+} from "./chunk-GKU2GDVE.js";
 import {
   AdditiveBlending,
   BackSide,
@@ -193,7 +193,7 @@ import {
   viewZToOrthographicDepth,
   viewZToPerspectiveDepth,
   workingToColorSpace
-} from "./chunk-CMFDBABH.js";
+} from "./chunk-DOFNRHOP.js";
 import "./chunk-PZ5AY32C.js";
 
 // src/world/rel/lodcut.js
@@ -507,7 +507,7 @@ function makeThreshold(mat) {
   return m;
 }
 
-// node_modules/three/examples/jsm/tsl/display/GTAONode.js
+// ../../../node_modules/three/examples/jsm/tsl/display/GTAONode.js
 var _quadMesh = /* @__PURE__ */ new QuadMesh();
 var _size = /* @__PURE__ */ new Vector2();
 var _temporalRotations = [60, 300, 180, 240, 120, 0];
@@ -792,7 +792,7 @@ function generateMagicSquare(size) {
 }
 var ao = (depthNode, normalNode, camera) => new GTAONode(nodeObject(depthNode), nodeObject(normalNode), camera);
 
-// node_modules/three/examples/jsm/tsl/utils/TAAUtils.js
+// ../../../node_modules/three/examples/jsm/tsl/utils/TAAUtils.js
 var clipAABB = Fn(([currentColor, historyColor, minColor, maxColor]) => {
   const pClip = maxColor.rgb.add(minColor.rgb).mul(0.5).toConst();
   const eClip = maxColor.rgb.sub(minColor.rgb).mul(0.5).add(1e-7).toConst();
@@ -848,7 +848,7 @@ var currentDepthStruct = struct({
   farthestDepth: "float"
 });
 
-// node_modules/three/examples/jsm/math/Halton.js
+// ../../../node_modules/three/examples/jsm/math/Halton.js
 function halton(index, base) {
   let fraction = 1;
   let result = 0;
@@ -863,7 +863,7 @@ function haltonSequence(baseX, baseY, length) {
   return Array.from({ length }, (_, index) => [halton(index + 1, baseX), halton(index + 1, baseY)]);
 }
 
-// node_modules/three/examples/jsm/utils/Reprojection.js
+// ../../../node_modules/three/examples/jsm/utils/Reprojection.js
 var Reprojection = class {
   /**
    * Constructs a new reprojection.
@@ -1220,7 +1220,7 @@ var TAAUNode = class extends Node {
 var _haltonOffsets = /* @__PURE__ */ haltonSequence(2, 3, 32);
 var taau = (beautyNode, depthNode, velocityNode, camera) => new TAAUNode(convertToTexture(beautyNode), depthNode, velocityNode, camera);
 
-// node_modules/three/examples/jsm/tsl/display/BloomNode.js
+// ../../../node_modules/three/examples/jsm/tsl/display/BloomNode.js
 var _quadMesh3 = /* @__PURE__ */ new QuadMesh();
 var _size3 = /* @__PURE__ */ new Vector2();
 var _BlurDirectionX = /* @__PURE__ */ new Vector2(1, 0);
@@ -1475,7 +1475,7 @@ var lerpBloomFactor = Fn(({ factor, radius }) => {
 }, { factor: "float", radius: "float", return: "float" });
 var bloom = (node, strength, radius, threshold) => new BloomNode(nodeObject(node), strength, radius, threshold);
 
-// node_modules/three/examples/jsm/tsl/display/FXAANode.js
+// ../../../node_modules/three/examples/jsm/tsl/display/FXAANode.js
 var FXAANode = class extends Node {
   static get type() {
     return "FXAANode";
@@ -3383,7 +3383,7 @@ var soft = (n, p) => p.catch((e) => {
 async function makeThings(E) {
   const net = E.ctx.net;
   let col, last;
-  const [st, initial, cr] = await Promise.all([soft("stage.js", /*again*/__again(()=>import("./stage-RGYP5SIL.js")/*again*/).then((m) => m.makeStage(E))), net.alley ? null : soft("\u584C", makeColl(E)), net.alley ? {} : soft("\u4EBA\u7FA4", makeCrowd(E))]);
+  const [st, initial, cr] = await Promise.all([soft("stage.js", /*again*/__again(()=>import("./stage-FGRFYHL4.js")/*again*/).then((m) => m.makeStage(E))), net.alley ? null : soft("\u584C", makeColl(E)), net.alley ? {} : soft("\u4EBA\u7FA4", makeCrowd(E))]);
   const noop = () => {
   };
   col = initial;
@@ -3813,7 +3813,7 @@ async function create(ctx) {
       const v = inn ? i === f || Math.abs(i - f) === 1 && hole : i < 2 && (z > 52 && x > -25 && x < 60 && z < 100 || op && x > -32 && z > 5);
       for (const m of rooms[i]) m.visible = v;
     }
-    water.seen = rvSee && (!cur.ch3 || riverIn()) && !((name === "night" || name === "breach" || name === "dusk") && U.hole.value < 0.5 && x > 0.3 && x < 26 && z > 0 && z < 53.3 && y < 3.9 || name === "street" && x < -56 && z < -2);
+    water.seen = rvSee && !api.noRiver && (!cur.ch3 || riverIn()) && !((name === "night" || name === "breach" || name === "dusk") && U.hole.value < 0.5 && x > 0.3 && x < 26 && z > 0 && z < 53.3 && y < 3.9 || name === "street" && x < -56 && z < -2);
   };
   {
     const pm = new MeshBasicNodeMaterial({ shadowSide: BackSide }), unit = new BoxGeometry(1, 1, 1), by = {};
@@ -4498,7 +4498,7 @@ async function create(ctx) {
   function halfRate(dt) {
     let up = key.intensity > 0;
     water.skip = false;
-    if (name !== "black" && name !== "lamp" && name !== "rain" && name !== "acct" && name !== "low" && name !== "desk4" && name !== "up4") return up;
+    if (name !== "black" && name !== "lamp" && name !== "rain" && name !== "acct" && name !== "low" && name !== "desk4" && name !== "up4" && name !== "dawn4") return up;
     const a = key.position, b = key.target.position, h = a.x + a.y * 7.13 + a.z * 13.7 + b.x * 3.31 + b.y * 5.77 + b.z * 11.9 + key.angle * 97;
     HR.t += dt;
     if (up && !HR.sk && Math.abs(h - HR.h) < 1e-4 && HR.t < 0.05) {
@@ -4712,4 +4712,4 @@ async function create(ctx) {
 export {
   create
 };
-//# sourceMappingURL=world-V5EBX3VW.js.map
+//# sourceMappingURL=world-CQPJENDC.js.map
