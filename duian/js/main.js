@@ -41,16 +41,16 @@ import {
   poleHalf,
   rbox,
   ss
-} from "./chunk-TUDJQQAB.js";
+} from "./chunk-URZLV3EW.js";
 import {
   KS,
   makeSleep
-} from "./chunk-EYN67LTH.js";
+} from "./chunk-4GYBJYQ3.js";
 import {
   ktx2,
   select as select2,
   texK
-} from "./chunk-TMJ7KEJX.js";
+} from "./chunk-W3E4I2BA.js";
 import {
   AdditiveBlending,
   AgXToneMapping,
@@ -311,7 +311,8 @@ var ACT = ["fwd", "back", "left", "right", "sprint", "crouch", "jump", "use", "r
 var KEYS = { KeyW: "fwd", KeyS: "back", KeyA: "left", KeyD: "right", ArrowUp: "fwd", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right", ShiftLeft: "sprint", KeyC: "crouch", ControlLeft: "crouch", Space: "jump", KeyE: "use", KeyF: "use", KeyR: "reload", KeyV: "melee", KeyG: "grenade", KeyQ: "leanL", KeyX: "leanR", Digit1: "w1", Digit2: "w2", Digit3: "w3", Escape: "pause", KeyP: "pause", Enter: "skip" };
 var PAD = { 0: "jump", 1: "crouch", 2: "reload", 3: "next", 4: "leanL", 5: "grenade", 6: "aim", 7: "fire", 9: "pause", 10: "sprint", 11: "melee", 12: "w1", 13: "w2", 14: "w3", 15: "use" };
 function makeInput(dom, settings2) {
-  const down = {}, edge = {}, src = {};
+  const down = {}, edge = {}, src = {}, at4 = {};
+  let clk = 0;
   let lx = 0, ly = 0, locked = false, enabled = true, last = "kb", tx = 0, ty = 0;
   const pad = { mx: 0, my: 0, lx: 0, ly: 0, prev: {} };
   const set = (a5, v11, from = "kb") => {
@@ -320,12 +321,19 @@ function makeInput(dom, settings2) {
     const was = !!down[a5];
     s2[from] = v11;
     down[a5] = Object.values(s2).some(Boolean);
-    if (down[a5] && !was) edge[a5] = true;
+    if (down[a5] && !was) {
+      edge[a5] = true;
+      at4[a5] = clk;
+    }
     if (from !== "bot" && (v11 || from !== "kb")) last = from;
   };
   const poke = () => {
     api.touchedAt = performance.now();
   };
+  const lift = () => {
+    api.liftedAt = performance.now();
+  };
+  for (const n9 of ["keyup", "pointerup", "touchend", "touchcancel"]) addEventListener(n9, lift, { passive: true, capture: true });
   for (const n9 of ["pointerdown", "touchstart"]) addEventListener(n9, poke, { passive: true, capture: true });
   addEventListener("keydown", (e9) => {
     if (e9.repeat) return;
@@ -370,16 +378,39 @@ function makeInput(dom, settings2) {
   };
   const api = {
     movedAt: 0,
+    byHand() {
+      for (const a5 in src) for (const f9 in src[a5]) if (src[a5][f9] && f9 !== "bot" && f9 !== "eyes") return true;
+      return false;
+    },
     clearBot() {
       for (const a5 in src) if (src[a5].bot) set(a5, false, "bot");
     },
     down: (a5) => enabled && (!!down[a5] || a5 === "sprint" && !!api.auto && !api.bot),
     pressed: (a5) => enabled && !!edge[a5],
+    /* 露面前半秒内按的也算数;认过就 eat 掉,一下不当两下用 */
+    fresh: (a5, w8 = 0.5) => enabled && at4[a5] != null && clk - at4[a5] <= w8 + 1e-6,
+    eat(...L4) {
+      for (const a5 of L4) {
+        delete at4[a5];
+        delete edge[a5];
+      }
+    },
+    mark(a5) {
+      at4[a5] = clk;
+    },
+    tap(...L4) {
+      for (const a5 of L4) if (api.fresh(a5)) {
+        api.eat(a5);
+        return true;
+      }
+      return false;
+    },
     raw: (a5) => !!edge[a5],
     held: (a5) => !!down[a5],
     set,
     bot: null,
     touchedAt: 0,
+    liftedAt: 0,
     onUnlock: null,
     get last() {
       return last;
@@ -462,7 +493,8 @@ function makeInput(dom, settings2) {
       (navigator.getGamepads?.() || []).find((p2) => p2 && p2.connected)?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: a5, weakMagnitude: a5 * 0.6 })?.catch?.(() => {
       });
     },
-    endStep() {
+    endStep(st = 0) {
+      clk += st;
       for (const k3 in edge) delete edge[k3];
     }
   };
@@ -12042,7 +12074,7 @@ function makeTouch(ctx2) {
     } else if (q9.a) {
       q9.e.classList.remove("h");
       if (q9.a !== "aim") put3(q9.a, false);
-    }
+    } else if (q9.k === "look" && q9.blank && !q9.mv && performance.now() - q9.at < 450) input.mark("use");
   };
   const sweep = (e9) => {
     const v11 = new Set([...e9.touches].map((t2) => t2.identifier));
@@ -12063,7 +12095,7 @@ function makeTouch(ctx2) {
       }
       const b8 = t2.target.closest?.("[data-a]");
       let a5 = b8?.dataset.a;
-      const q9 = { k: "look", x: t2.clientX, y: t2.clientY };
+      const q9 = { k: "look", x: t2.clientX, y: t2.clientY, x0: t2.clientX, y0: t2.clientY, at: performance.now(), blank: !b8 && ctx2.flow?.beat?.[0] === "f" };
       const ph2 = ctx2.ui._ph;
       if (ph2?.any && a5 !== "pause" && ctx2.ui._pk === "use" && a5 !== "melee" && a5 !== "reload" && !(t2.clientX < W4 * 0.42 && !ph2.wide)) {
         T6.set(t2.identifier, q9);
@@ -12120,7 +12152,8 @@ function makeTouch(ctx2) {
           stick.classList.toggle("r", go);
           if (go) setAim(false);
         }
-      } else if (q9.k === "look" || q9.a === "fire" || q9.a === "aim" || q9.a === "use" && ctx2.ui._ph?.drag) look(q9, x2, y2);
+      } else if (q9.k === "look" && q9.blank && !q9.mv && Math.hypot(x2 - q9.x0, y2 - q9.y0) < 9) continue;
+      else if (q9.k === "look" && (q9.mv = 1) || q9.a === "fire" || q9.a === "aim" || q9.a === "use" && ctx2.ui._ph?.drag) look(q9, x2, y2);
     }
   }, { passive: false });
   const end = (e9) => {
@@ -12148,6 +12181,9 @@ function makeTouch(ctx2) {
   let was = "", cu = null, lab = "", rk = -1, bigW = null;
   api.update = () => {
     if (!api.on) return;
+    if (ui._pk === "use" && ui._ph?.any && ctx2.flow?.beat?.[0] === "f") {
+      for (const q9 of T6.values()) if (q9.k === "look" && q9.blank && !q9.mv && performance.now() - q9.at > 150) press(q9);
+    }
     {
       const ph2 = ui._pk === "use" ? ui._ph : null, l2 = ph2?.lab ? ph2.lab[L4()] : L4() ? "Use" : "\u7528", k3 = Math.round((ph2?.k || 0) * 50) / 50, bg2 = !!ph2?.big;
       if (l2 !== lab) {
@@ -12262,7 +12298,7 @@ var CSS2 = `
 #ui .wait{position:absolute;left:4vw;bottom:6vh;width:15em;text-shadow:0 1px 6px #000;color:#e6e0d0;opacity:0;transition:opacity .4s;visibility:hidden}#ui .wait.on{opacity:1;visibility:visible}#ui .wait::before{content:"";position:absolute;z-index:-1;inset:-1.6em -5em -1.6em -4vw;background:radial-gradient(closest-side,rgba(5,6,7,.62),transparent)}#ui .wait i{display:block;height:1px;margin:.5em 0 0;background:rgba(230,224,208,.26)}#ui .wait i b{display:block;height:1px;background:#e6e0d0;transform:scaleX(0);transform-origin:0 0;transition:transform .4s}#ui .wait.full{left:0;right:0;top:0;bottom:0;width:auto;background:#000 url(assets/ui/boot.webp) center/cover;transition:none}#ui .wait.full::before{display:none}#ui .wait.full div{position:absolute;left:7vw;bottom:9vh;width:min(24em,84vw)}#ui .wait.full.ti div{left:auto;right:4vw;bottom:4vh;width:12em;text-align:right;color:#a49b86;font-size:.86em}
 #ui .foot{position:absolute;right:4vw;bottom:4vh;color:#8f8877;font-size:.85em}
 #ui .chs,#tc .chs{position:absolute;display:flex;gap:1.1em;font:inherit;color:#efe9da;opacity:0;transition:opacity .2s}.chs.on{opacity:1!important}#ui .chs{right:6vw;top:50%;transform:translateY(-50%);flex-direction:column;font-size:1.25em}#ui .chs.pair{right:auto;left:50%;top:auto;bottom:22vh;transform:translateX(-50%);flex-direction:row;gap:3em}.chs i{position:relative;display:block;font-style:normal;text-align:center;overflow:hidden;border:1px solid rgba(239,233,218,.6);background:rgba(8,9,10,.58);text-shadow:0 1px 3px #000;transition:opacity .2s}#ui .chs i{min-width:8.4em;padding:.5em 1.1em .45em;pointer-events:auto;cursor:pointer}.chs i.no{opacity:.16}.chs i em{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(239,233,218,.3);font-style:normal}.chs i span{position:relative;display:block;line-height:1.35}.chs i small{position:relative;display:block;color:#cfc7b2;font-size:.68em;line-height:1.4}#ui .chs i span b{font-weight:400;border:1px solid #b9b19d;padding:0 .4em;margin-right:.6em;font-size:.8em}
-#ui .chs.up,#tc .chs.up{flex-direction:column-reverse}#tc .chs{right:calc(env(safe-area-inset-right,0px) + 5*var(--u));top:55%;transform:translateY(-50%);flex-direction:column;gap:calc(3.4*var(--u));z-index:4}#tc .chs.pair{right:0;left:0;top:auto;bottom:calc(9*var(--u));transform:none;flex-direction:row;justify-content:space-between;padding:0 calc(env(safe-area-inset-right,0px) + 6*var(--u)) 0 calc(env(safe-area-inset-left,0px) + 6*var(--u))}#tc .chs i{display:grid;place-content:center;width:calc(46*var(--u));height:calc(21*var(--u));border-radius:calc(4*var(--u));font-size:calc(7.6*var(--u))}#tc .chs.pair i{width:calc(45*var(--u));height:calc(30*var(--u));font-size:calc(6.7*var(--u))}#tc .chs i.h{background:rgba(70,68,62,.7)}#tc .chs i small{font-size:calc(4.1*var(--u))}
+#tc .chs.up{flex-direction:column-reverse}#tc .chs{right:calc(env(safe-area-inset-right,0px) + 5*var(--u));top:55%;transform:translateY(-50%);flex-direction:column;gap:calc(3.4*var(--u));z-index:4}#tc .chs.pair{right:0;left:0;top:auto;bottom:calc(9*var(--u));transform:none;flex-direction:row;justify-content:space-between;padding:0 calc(env(safe-area-inset-right,0px) + 6*var(--u)) 0 calc(env(safe-area-inset-left,0px) + 6*var(--u))}#tc .chs i{display:grid;place-content:center;width:calc(46*var(--u));height:calc(21*var(--u));border-radius:calc(4*var(--u));font-size:calc(7.6*var(--u))}#tc .chs.pair i{width:calc(45*var(--u));height:calc(30*var(--u));font-size:calc(6.7*var(--u))}#tc .chs i.h{background:rgba(70,68,62,.7)}#tc .chs i small{font-size:calc(4.1*var(--u))}
 @media (max-height:520px){#ui .menu h1{font-size:15vh}#ui .menu .pane{bottom:5vh}}`;
 async function create(ctx2) {
   const { bus, input, settings: settings2 } = ctx2, S16 = settings2.v, L4 = () => S16.lang === "en" ? 1 : 0, t2 = (k3) => T2[k3]?.[L4()] ?? k3;
@@ -12434,7 +12470,7 @@ async function create(ctx2) {
       for (const c5 of cues) c5.t = Math.min(c5.t, 0);
       const e9 = el("div", "cue", R2, (o2.plain ? "" : w8) + (L4() ? tx[1] : zhp(tx[0]))), x2 = b8 || !pos ? 50 : Math.max(16, Math.min(84, 50 - r4 * 38));
       e9.style.left = x2 + "%";
-      if (o2.y) e9.style.top = o2.y + "%";
+      if (o2.y || o2.plain && !pos) e9.style.top = (o2.y || 17) + "%";
       if (b8) e9.classList.add("bk");
       requestAnimationFrame(() => {
         const hw = e9.offsetWidth / 2 + 10, X5 = innerWidth * x2 / 100;
@@ -12453,6 +12489,9 @@ async function create(ctx2) {
       }, s2 * 1e3);
     },
     cueStep,
+    dropCues() {
+      for (const c5 of cues) c5.t = Math.min(c5.t, 0.15);
+    },
     letterbox(v11) {
       R2.classList.toggle("cine", v11);
       obj.style.transition = v11 ? "none" : "";
@@ -26315,17 +26354,28 @@ var mx = (a5, b8, k3) => a5.map((v11, i2) => lerp(v11, b8[i2], k3));
 var hm = (a5, b8, k3) => k3 <= 0 ? a5 : k3 >= 1 ? b8 : (a5.sp || "root") !== (b8.sp || "root") || a5.from || b8.from ? { ...b8, from: a5, fk: k3, curl: k3 > 0.5 ? b8.curl : a5.curl } : { p: mx(a5.p, b8.p, k3), F: U5(mx(a5.F, b8.F, k3)), N: U5(mx(a5.N, b8.N, k3)), pole: mx(a5.pole || [0, -1, 0], b8.pole || [0, -1, 0], k3), sp: b8.sp, curl: k3 > 0.5 ? b8.curl : a5.curl };
 var seat2 = (y2) => ({ p: [0, (y2 + 0.095) / 0.945, 0.05], fl: [-0.15, -0.36, 0.14, 0], fr: [0.16, -0.3, -0.2, 0], kl: [-0.25, 0.9, -0.6], kr: [0.25, 0.9, -0.6] });
 var Y4 = 0.806;
+var LAY = [8, 12, 8, 9, 20, 10, 11, 23, 12, 14, 26, 13, 18, 30, 15];
+var OPN = [2, 8, 4, 4, 11, 6, 5, 13, 7, 9, 18, 10, 14, 25, 14];
+var HALF = [14, 22, 14, 34, 48, 26, 40, 54, 30, 46, 58, 32, 52, 62, 34];
+var CUPF = [16, 18, 10, 26, 34, 20, 30, 38, 22, 34, 42, 24, 38, 46, 26];
+var TOP = 0.77;
+var onT = (p2, h2) => !h2 || h2.tb !== 1 ? h2 : { ...h2, tb: 0, p: [h2.p[0], (TOP + h2.p[1] - p2.root[1]) / (p2.rig.hip / 0.945), h2.p[2]] };
 var D4 = {
-  qin: { e: [-0.2, -0.04, 0], sp: [-0.32, -0.1, -0.05], nk: [0.34, -0.1, 0.02], L: H4([-0.2, Y4, -0.36], [0.62, -0.02, -0.78], [0, -1, 0.02], { pole: [-0.85, -0.3, 0.35], curl: "relax" }), R: H4([0.235, 0.9, -0.2], [-0.18, 0.16, -0.97], [-0.97, 0.02, 0.18], { pole: [0.6, -1, 0.3], curl: "fist" }) },
-  he: { e: [-0.2, -0.04, 0], sp: [-0.36, -0.06, 0.02], nk: [0.4, -0.04, 0.02], L: H4([0.13, Y4, -0.33], [0.97, -0.02, -0.22], [0, -1, 0], { pole: [-0.85, -0.32, 0.3], curl: "relax" }), R: H4([-0.11, Y4 + 0.046, -0.31], [-0.96, -0.05, -0.26], [0.02, -0.98, 0.1], { pole: [0.85, -0.3, 0.3], curl: "relax" }) },
-  feng: { e: [-0.2, 0.06, 0], sp: [-0.38, 0.1, 0.06], nk: [0.5, 0.02, -0.1], L: H4([0.06, Y4, -0.34], [0.95, -0.02, -0.3], [0, -1, 0], { pole: [-0.85, -0.32, 0.3], curl: "relax" }), R: H4([0.072, -0.118, -0.118], [-0.52, 0.66, 0.2], [-0.3, 0.1, 0.95], { pole: [0.42, -1, -0.45], sp: "head", curl: "fist" }) },
-  luo: { e: [-0.22, 0.06, 0.04], sp: [-0.42, 0.1, 0.14], nk: [0.42, 0.14, 0.08], L: H4([0.1, Y4, -0.36], [0.9, -0.02, -0.42], [0, -1, 0], { pole: [-0.85, -0.3, 0.35], curl: "relax" }), R: H4([0.225, Y4 + 0.055, -0.33], [-0.42, -0.04, -0.9], [-0.94, -0.18, 0.28], { pole: [0.8, -0.7, 0.3], curl: "fist" }) },
-  gu: { e: [-0.16, 0, 0], sp: [-0.26, 0.04, 0], nk: [0.12, -0.02, 0.02], L: H4([-0.12, Y4, -0.36], [0.62, -0.03, -0.78], [0.05, -1, 0], { pole: [-0.85, -0.4, 0.3], curl: "flat" }), R: H4([0.08, Y4 + 0.028, -0.37], [-0.66, -0.2, -0.72], [-0.45, -0.84, 0.28], { pole: [0.9, -0.5, 0.2], curl: "pinch" }) },
-  cai: { e: [-0.22, 0.1, 0], sp: [-0.42, 0.12, -0.1], nk: [0.52, 0.12, -0.12], L: H4([0.14, Y4, -0.36], [0.97, -0.02, -0.22], [0, -1, 0], { pole: [-0.85, -0.32, 0.3], curl: "relax" }), R: H4([-0.1, Y4 + 0.044, -0.35], [-0.96, -0.05, -0.26], [0.02, -0.98, 0.1], { pole: [0.85, -0.3, 0.3], curl: "relax" }) },
+  qin: { e: [-0.21, -0.04, 0.03], sp: [-0.36, -0.1, 0.07], nk: [0.36, -0.1, -0.1], L: H4([-0.2, 7e-3, -0.36], [0.62, 0.05, -0.78], [0.03, -1, 0.02], { tb: 1, pole: [-0.85, -0.3, 0.35], curl: LAY }), R: H4([0.235, 0.9, -0.2], [-0.18, 0.16, -0.97], [-0.97, 0.02, 0.18], { pole: [0.6, -1, 0.3], curl: "fist" }) },
+  he: { e: [-0.22, -0.04, -0.03], sp: [-0.42, -0.02, -0.12], nk: [0.38, -0.02, -0.1], L: H4([0.04, 7e-3, -0.42], [0.86, 0.05, -0.5], [0, -1, 0.04], { tb: 1, pole: [-0.85, -0.35, 0.1], curl: LAY }), R: H4([0.1, -0.03, -0.062], [-0.16, 0.97, 0.1], [-0.96, -0.12, 0.22], { pole: [0.3, -0.85, -0.55], sp: "head", curl: CUPF }), R1: H4([0.17, 0.01, -0.43], [-0.62, 0.03, -0.78], [-0.25, -0.95, 0.1], { tb: 1, pole: [0.9, -0.3, 0.1], curl: LAY }) },
+  feng: { e: [-0.26, 0.05, 0.03], sp: [-0.52, 0.08, 0.09], nk: [0.58, 0.02, -0.04], L: H4([0.14, 0.05, -0.35], [0.93, -0.24, -0.28], [-0.16, -0.98, 0.06], { tb: 1, pole: [-0.7, -1, 0.1], curl: HALF }), R: H4([-0.01, 0.01, -0.4], [-0.93, -0.02, -0.36], [-0.1, -0.99, 0.06], { tb: 1, pole: [0.7, -1, 0.1], curl: LAY }) },
+  luo: { e: [-0.26, 0.05, -0.05], sp: [-0.58, 0.06, -0.12], nk: [0.62, 0.12, 0.02], L: H4([-0.15, 0.64, -0.245], [0.3, -0.22, -0.93], [0.12, -0.98, 0.1], { pole: [-0.85, -0.45, 0.35], curl: "relax" }), R: H4([0.2, 8e-3, -0.44], [-0.52, 0.04, -0.85], [-0.34, -0.93, 0.12], { tb: 1, pole: [0.6, -1, 0.15], curl: OPN }) },
+  gu: { e: [-0.16, 0, 0], sp: [-0.26, 0.04, 0], nk: [0.12, -0.02, 0.02], L: H4([-0.12, 4e-3, -0.36], [0.62, 0.03, -0.78], [0.05, -1, 0], { tb: 1, pole: [-0.85, -0.4, 0.3], curl: OPN }), R: H4([0.08, Y4 + 0.028, -0.37], [-0.66, -0.2, -0.72], [-0.45, -0.84, 0.28], { pole: [0.9, -0.5, 0.2], curl: "pinch" }) },
+  cai: { e: [-0.22, 0.1, 0], sp: [-0.42, 0.12, -0.1], nk: [0.52, 0.12, -0.12], L: H4([0.12, 7e-3, -0.36], [0.97, 0.04, -0.22], [0, -1, 0], { tb: 1, pole: [-0.85, -0.32, 0.3], curl: LAY }), R: H4([-0.08, 0.055, -0.36], [-0.96, -0.05, -0.26], [0.02, -0.98, 0.1], { tb: 1, pole: [0.85, -0.3, 0.3], curl: LAY }) },
   ding: { e: [-0.1, -0.04, 0], sp: [-0.26, -0.05, 0], nk: [-0.1, -0.04, 0], L: H4([-0.15, 0.735, -0.36], [0.62, 0.02, -0.78], [0.52, -0.82, 0.22], { pole: [-0.85, -0.4, 0.3], curl: "claw" }), R: H4([0.2, 0.86, -0.3], [-0.46, -0.1, -0.88], [-0.86, -0.3, 0.4], { pole: [0.8, -0.6, 0.3], curl: "fist" }) }
 };
-var FLOP = { qin: { e: [-0.48, -0.06, -0.04], sp: [-0.84, -0.1, -0.06], nk: [0.1, -0.62, -0.34] }, he: { e: [-0.48, 0.02, 0], sp: [-0.86, 0.04, 0.04], nk: [0.84, 0.26, 0.22] }, feng: { e: [-0.48, 0.02, 0], sp: [-0.86, -0.06, -0.04], nk: [0.84, -0.32, -0.24] }, luo: { e: [-0.48, 0.1, 0.04], sp: [-0.84, 0.14, 0.08], nk: [0.96, 0.34, 0.26] } };
-var HEADREST = { L: H4([0.17, Y4, -0.44], [0.92, -0.02, -0.4], [0, -1, 0], { pole: [-0.9, -0.25, 0.3], curl: "relax" }), R: H4([0.26, Y4 + 8e-3, -0.5], [-0.5, -0.02, -0.86], [0.05, -1, 0], { pole: [0.9, -0.2, 0.3], curl: "relax" }) };
+var FLOP = { qin: { e: [-0.48, 0.52, 0.02], sp: [-0.82, 0.04, 0.02], nk: [0.86, -0.34, -0.24] }, he: { e: [-0.48, 0.02, 0], sp: [-0.86, 0.04, 0.04], nk: [0.84, 0.26, 0.22] }, feng: { e: [-0.48, 0.02, 0], sp: [-0.86, -0.06, -0.04], nk: [0.84, -0.32, -0.24] }, luo: { e: [-0.48, -0.46, -0.02], sp: [-0.84, -0.04, -0.02], nk: [0.94, 0.36, 0.26] } };
+var HEADREST = { L: H4([0.17, 0.012, -0.44], [0.92, 0.02, -0.4], [0, -1, 0], { tb: 1, pole: [-0.9, -0.25, 0.3], curl: LAY }), R: H4([0.26, 0.014, -0.5], [-0.5, 0.02, -0.86], [0.05, -1, 0], { tb: 1, pole: [0.9, -0.2, 0.3], curl: LAY }) };
+var spin = (h2, a5) => {
+  const q9 = (v11) => [v11[0] * C3(a5) + v11[2] * S6(a5), v11[1], -v11[0] * S6(a5) + v11[2] * C3(a5)];
+  return { ...h2, p: q9(h2.p), F: q9(h2.F), N: q9(h2.N), pole: q9(h2.pole) };
+};
+var REST = { luo: { L: H4([-0.15, 0.56, -0.225], [0.3, -0.22, -0.93], [0.12, -0.98, 0.1], { pole: [-0.85, -0.45, 0.35], curl: "relax" }), R: spin(HEADREST.R, -0.5) }, qin: { L: spin(H4([0.1, 0.012, -0.5], [0.9, 0.02, -0.42], [0, -1, 0], { tb: 1, pole: [-0.55, -1, 0.45], curl: LAY }), 0.55), R: H4([0.29, 0.64, -0.2], [-0.1, -0.22, -0.97], [-0.97, 0.02, 0.18], { pole: [0.6, -1, 0.3], curl: "fist" }) } };
 var ev = (k3, a5, b8) => smooth(sat((k3 - a5) / (b8 - a5)));
 var CSH = [0.168, 0.105, -0.01];
 var swing = (p2, s2, R0, rk = 1) => {
@@ -26370,7 +26420,11 @@ var K4 = {
     e9 = mx(e9, F3.e, fl);
     sp3 = mx(sp3, [F3.sp[0] + S6(t2 * 1.3 + p2.seed) * 0.012, F3.sp[1], F3.sp[2]], fl);
     nk = mx(nk, F3.nk, fl);
-    let L4 = d6.L, R2 = d6.R;
+    let L4 = onT(p2, d6.L), R2 = onT(p2, d6.R);
+    if (d6.R1) {
+      const k3 = smooth(sat(Math.max((nod - 0.1) / 0.32, (up - 0.15) / 0.5, (ln2 - 0.3) / 0.4)));
+      R2 = hm(R2, onT(p2, d6.R1), k3);
+    }
     if (w8 === "ding") {
       const q9 = t2 % 1.7 / 1.7, h2 = s2.work === 0 ? 0 : kf(q9, [[0, 0], [0.22, 1], [0.34, -0.08], [0.42, 0], [1, 0]]);
       R2 = { ...R2, p: [R2.p[0], R2.p[1] + h2 * 0.13, R2.p[2] + h2 * 0.04], F: U5([-0.46, -0.1 + h2 * 0.5, -0.88]) };
@@ -26381,20 +26435,23 @@ var K4 = {
     }
     if (s2.rap > 0) {
       const h2 = s2.rapH || 0;
-      R2 = hm(R2, { ...R2, p: [0.1, Y4 + 0.03 + h2 * 0.075, -0.47], F: U5([-0.1, -0.34 + h2 * 0.62, -0.9]), N: U5([-0.05, -0.94, 0.34]), curl: "aimf" }, smooth(sat(s2.rap)));
+      R2 = hm(R2, { ...d6.R1 ? onT(p2, d6.R1) : R2, p: [0.1, Y4 + 0.03 + h2 * 0.075, -0.47], F: U5([-0.1, -0.34 + h2 * 0.62, -0.9]), N: U5([-0.05, -0.94, 0.34]), pole: [0.42, -1, 0.12], curl: "aimf" }, smooth(sat(s2.rap)));
     }
     if (s2.sh) {
       L4 = { ...L4 };
-      R2 = hm(R2, H4([0.062, -0.115, -0.205], [-0.1, 0.99, 0.05], [-0.92, -0.05, 0.1], { pole: [0.5, -1, -0.35], sp: "head", curl: "aimf" }), smooth(sat(s2.sh)));
+      R2 = hm(R2, H4([0.01, -0.115, -0.19], [-0.1, 0.99, 0.05], [-0.92, -0.05, 0.1], { pole: [0.5, -1, -0.35], sp: "head", curl: "aimf" }), smooth(sat(s2.sh)));
     }
     if (eye > 0) {
       R2 = hm(R2, H4([0.115, -0.062, -0.165], [-0.42, 0.86, 0.28], [-0.55, -0.2, 0.8], { pole: [0.55, -1, -0.2], sp: "head", curl: "aimf" }), smooth(sat(eye)));
     }
     if (fl > 0) {
-      L4 = hm(L4, HEADREST.L, fl);
-      R2 = hm(R2, HEADREST.R, fl);
+      const hr = REST[w8] || HEADREST;
+      L4 = hm(L4, onT(p2, hr.L), fl);
+      R2 = hm(R2, onT(p2, hr.R), fl);
     } else if (w8 === "feng" && nod > 0.5) R2 = { ...R2 };
-    const K6 = { ...seat2(o2.y ?? 0.44), e: e9, sp: sp3, nk, gun: "no", hand: [L4, R2], nolook: nod > 0.35 || fl > 0.3 || s2.look === 0 ? 1 : 0, fc: fl > 0.45 || nod > 0.55 ? "sleep" : s2.fc || "tired", bayo: w8 === "ding" || w8 === "gu" || w8 === "cai" ? 0 : s2.bayo ?? (w8 === "qin" || s2.tap > 0 ? 1 : 0) };
+    const st = seat2(o2.y ?? 0.44);
+    if (w8 === "qin" && fl > 0) st.p = [st.p[0], st.p[1], st.p[2] - 0.05 * fl];
+    const K6 = { ...st, e: e9, sp: sp3, nk, gun: "no", hand: [L4, R2], nolook: nod > 0.35 || fl > 0.3 || s2.look === 0 ? 1 : 0, fc: fl > 0.45 || nod > 0.55 ? "sleep" : s2.fc || "tired", bayo: w8 === "ding" || w8 === "gu" || w8 === "cai" ? 0 : s2.bayo ?? (w8 === "qin" || s2.tap > 0 ? 1 : 0) };
     if (s2.tap > 0 && s2.tap < 1) {
       const q9 = swing(p2, s2, R2);
       K6.hand = [L4, q9.h];
@@ -26431,7 +26488,8 @@ var K4 = {
 };
 K4.v_mg = { fade: 0.35, f: (p2, t2, o2) => {
   const s2 = o2.s || {}, k3 = smooth(sat(s2.k || 0)), q9 = n5(t2 * 0.3, p2.seed) * 0.05;
-  return { p: [0, 0.15, 0.1], e: [-1.46, 0.1, 0], sp: [lerp(0.6, 0.16, k3) + br4(p2, t2, 0.6), 0, k3 * 0.1], nk: [lerp(0.66, 0.02, k3), -0.08 + q9 * (1 - k3) + k3 * 0.55, k3 * 0.3], al: [-0.27, 0.062, 0.86], ar: [0.2, 0.062, 0.9], ql: PQ.l, qr: PQ.r, kl: [-0.7, -1, 0], kr: [0.7, -1, 0], c: 0, aim: k3 > 0.3 ? 0 : 1, nolook: 1, fc: k3 > 0.5 ? "sleep" : "strain", gunR: { p: [0.115, lerp(0.275, 0.225, k3), -0.56 - 0.13 * k3], d: [k3 * 0.1, 0.02 - k3 * 0.16, -1], r: k3 * 0.25 }, gripL: [-0.012, -0.028, -0.02], poleR: [0.66, -0.55, 0.1 - 0.95 * k3] };
+  const up = o2.up || 0;
+  return { p: [0, 0.15 + up, 0.1], e: [-1.46, 0.1, 0], sp: [lerp(0.6, 0.16, k3) + br4(p2, t2, 0.6), 0, k3 * 0.1], nk: [lerp(0.66, 0.02, k3), -0.08 + q9 * (1 - k3) + k3 * 0.55, k3 * 0.3], al: [-0.27, 0.062 + up, 0.86], ar: [0.2, 0.062 + up, 0.9], ql: PQ.l, qr: PQ.r, kl: [-0.7, -1, 0], kr: [0.7, -1, 0], c: 0, aim: k3 > 0.3 ? 0 : 1, nolook: 1, fc: k3 > 0.5 ? "sleep" : "strain", gunR: { p: [0.115, up + lerp(0.275, 0.225, k3), -0.56 - 0.13 * k3], d: [k3 * 0.1, 0.02 - k3 * 0.16, -1], r: k3 * 0.25 }, gripL: [-0.012, -0.028, -0.02], poleR: [0.66, -0.55, 0.1 - 0.95 * k3] };
 } };
 K4.v_hugsack = { fade: 0.4, prop: "sack2", f: (p2, t2, o2) => {
   const k3 = smooth(sat((o2.s || {}).k || 0)), has = (o2.s || {}).has ?? 1, b8 = 1 - has, sw = S6(t2 * 0.9) * 0.03 * k3;
@@ -26448,8 +26506,8 @@ K4.v_hugsack = { fade: 0.4, prop: "sack2", f: (p2, t2, o2) => {
     nolook: k3 > 0.3 ? 1 : 0,
     fc: k3 > 0.5 ? "sleep" : "strain",
     /* 横着兜在胸口,两手从底下托住,胳膊弯着 */
-    sack: [0, 1.15 - 0.05 * k3, -0.29, has, Math.PI / 2],
-    hand: [H4([-0.17 - 0.04 * b8, 1.02 - 0.05 * b8 - 0.05 * k3, -0.29 + 0.03 * b8], [0.62, 0.12, -0.76], [0.12, 0.95, 0.25], { pole: [-0.75, -0.75, 0.3], curl: "claw" }), H4([0.17 + 0.04 * b8, 1.01 - 0.05 * b8 - 0.05 * k3, -0.29 + 0.03 * b8], [-0.62, 0.12, -0.76], [-0.12, 0.95, 0.25], { pole: [0.75, -0.75, 0.3], curl: "claw" })]
+    sack: [0, 1.13 - 0.05 * k3, -0.4, has, Math.PI / 2],
+    hand: [H4([-0.17 - 0.04 * b8, 1 - 0.05 * b8 - 0.05 * k3, -0.38 + 0.1 * b8], [0.62, 0.12, -0.76], [0.12, 0.95, 0.25], { pole: [-0.75, -0.75, 0.3], curl: "claw" }), H4([0.17 + 0.04 * b8, 0.99 - 0.05 * b8 - 0.05 * k3, -0.38 + 0.1 * b8], [-0.62, 0.12, -0.76], [-0.12, 0.95, 0.25], { pole: [0.75, -0.75, 0.3], curl: "claw" })]
   };
 } };
 K4.v_lamp = { fade: 0.4, prop: "lamp4", f: (p2, t2, o2) => {
@@ -26458,16 +26516,30 @@ K4.v_lamp = { fade: 0.4, prop: "lamp4", f: (p2, t2, o2) => {
 } };
 K4.v_guard = { fade: 0.4, f: (p2, t2, o2) => {
   const k3 = smooth(sat((o2.s || {}).sl || 0)), b8 = S6(t2 * 1.1) * 0.018 * k3;
+  if (o2.hi) return { p: [0, 0.765 - 0.05 * k3, 0.1], e: [-0.24 - 0.08 * k3, -0.18, 0.02], sp: [-0.26 - 0.24 * k3 + br4(p2, t2) + b8, 0.05 * k3, 0.06 * k3], nk: [0.2 - 0.62 * k3 - b8, (0.1 + n5(t2 * 0.2, p2.seed) * 0.08) * (1 - k3), 0.26 * k3], fl: [-0.18, -0.2, 0.2, 0], fr: [0.19, 0.3, -0.3, 0.3], kl: [-0.25, 0.1, -1], kr: [0.3, 0.1, -1], nolook: k3 > 0.3 ? 1 : 0, fc: k3 > 0.5 ? "sleep" : "tense", gunR: { p: [0.13, 1.075 - 0.05 * k3, -0.24], d: [-0.1, -0.03 + 0.06 * k3, -1], r: 0.1 * k3 }, gunL: 1 };
   return { p: [0, 0.455 - 0.03 * k3, 0.07], e: [-0.06 - 0.05 * k3, -0.2, 0.02], sp: [-0.1 - 0.2 * k3 + br4(p2, t2) + b8, 0.05 * k3, 0.05 * k3], nk: [0.06 - 0.6 * k3 - b8, (0.14 + n5(t2 * 0.2, p2.seed) * 0.1) * (1 - k3), 0.26 * k3], ...KN, nolook: k3 > 0.3 ? 1 : 0, fc: k3 > 0.5 ? "sleep" : "tense", gunR: { p: [0.12, 0.785 - 0.06 * k3, -0.2], d: [-0.1, 0.015 + 0.2 * k3, -1], r: 0.1 * k3 }, gunL: 1 };
+} };
+K4.v_crack = { fade: 0.45, prop: "bayo4", f: (p2, t2, o2) => {
+  const s2 = o2.s || {}, K6 = K4.v_sit.f(p2, t2, { ...o2, knee: 1, s: { nod: 0 } }), R0 = H4([0.175, 0.6, -0.3], [-0.35, -0.1, -0.93], [-0.93, -0.1, 0.33], { pole: [0.8, -0.55, 0.35], curl: "fist" }), q9 = swing(p2, s2, R0);
+  K6.e = [-0.1, 0, 0];
+  K6.sp = [-0.42, -0.04, 0];
+  K6.nk = [-0.34, 0, 0];
+  K6.fc = "tense";
+  K6.gun = "no";
+  K6.gunR = null;
+  K6.nolook = 1;
+  K6.bayo = 1;
+  K6.hand = [H4([-0.165, 0.48, -0.385], [0.9, -0.22, -0.36], [-0.1, -0.96, 0.24], { pole: [-0.45, -1, 0.25], curl: "relax" }), q9.h];
+  return K6;
 } };
 K4.v_wall = { fade: 0.5, prop: "bayo4", f: (p2, t2, o2) => {
   const s2 = o2.s || {}, q9 = sat(s2.palm || 0), w8 = sat(s2.wipe || 0), c5 = sat(s2.scrape || 0), y2 = o2.y ?? 1, W4 = -(o2.wall ?? 0.62), lo = smooth(sat((1.25 - y2) / 0.6));
-  const rest2 = H4([0.24, 0.94, -0.16], [0.1, -0.8, -0.55], [-0.95, 0, 0.1], { pole: [0.8, -0.6, 0.3], curl: "relax" }), pm = H4([0.04, y2 - 0.3, W4 + 0.12], [-0.3, 0.05, -0.95], [0.05, 0.99, -0.05], { pole: [0.75, -0.7, 0.1], curl: "flat" }), wp2 = H4([0.05 + S6(t2 * 11) * 0.13 * w8, y2 + C3(t2 * 22) * 0.02, W4 + 0.12], [-0.75, 0.35, -0.55], [0, 0, -1], { pole: [0.9, -0.4, 0.2], curl: "fist" }), sc = H4([0.06 + C3(t2 * 5.2) * 0.085 * c5, y2 + S6(t2 * 5.2) * 0.055 * c5 - 0.01, W4 + 0.2], [-0.1, 0.05, -0.99], [-0.95, 0.1, 0], { pole: [0.85, -0.5, 0.1], curl: "fist" });
+  const rest2 = H4([0.245, 0.775 + br4(p2, t2) * 0.3, -0.035 + n5(t2 * 0.23, p2.seed + 3) * 0.012], [0.02, -0.97, -0.22], [-0.97, 0.02, 0.18], { pole: [0.3, -0.35, 1], curl: "relax" }), pm = H4([0.04, y2 - 0.3, W4 + 0.12], [-0.3, 0.05, -0.95], [0.05, 0.99, -0.05], { pole: [0.75, -0.7, 0.1], curl: "flat" }), wp2 = H4([0.05 + S6(t2 * 11) * 0.13 * w8, y2 + C3(t2 * 22) * 0.02, W4 + 0.12], [-0.75, 0.35, -0.55], [0, 0, -1], { pole: [0.9, -0.4, 0.2], curl: "fist" }), sc = H4([0.06 + C3(t2 * 5.2) * 0.085 * c5, y2 + S6(t2 * 5.2) * 0.055 * c5 - 0.01, W4 + 0.2], [-0.1, 0.05, -0.99], [-0.95, 0.1, 0], { pole: [0.85, -0.5, 0.1], curl: "fist" });
   let R2 = hm(rest2, pm, q9);
   R2 = hm(R2, wp2, w8);
   R2 = hm(R2, sc, c5);
   const b8 = Math.max(q9, w8, c5);
-  return { p: [0, lerp(0.945, 0.8 - 0.16 * lo, b8 * 0.8), 0.06 + 0.05 * b8], e: [-0.06 - 0.2 * b8 * (0.5 + lo), 0, 0], sp: [-0.1 - 0.26 * b8 * (0.6 + lo * 0.5) + br4(p2, t2), 0, 0], nk: [-0.02 - 0.1 * b8, n5(t2 * 0.2, p2.seed) * 0.08 * (1 - b8), 0], fl: [-0.17, -0.16, 0.18, 0], fr: [0.18, 0.14 + 0.1 * b8, -0.26, 0.1], kl: [-0.18, 0.1, -1], kr: [0.18, 0.1, -1], gun: "no", bayo: c5 > 0.5 ? 1 : 0, look: null, fc: b8 > 0.3 ? "tense" : "tired", hand: [H4([-0.24, lerp(1.02, Math.min(1.35, y2 + 0.22), b8), lerp(-0.18, W4 + 0.03, b8)], [0.1, lerp(-0.8, 0.95, b8), -0.3], [lerp(0.9, 0, b8), 0, lerp(0.1, -1, b8)], { pole: [-0.9, -0.6, 0.3], curl: b8 > 0.5 ? "flat" : "relax" }), R2] };
+  return { p: [0, lerp(0.945, 0.8 - 0.16 * lo, b8 * 0.8), 0.06 + 0.05 * b8], e: [-0.06 - 0.2 * b8 * (0.5 + lo), 0, 0], sp: [-0.1 - 0.26 * b8 * (0.6 + lo * 0.5) + br4(p2, t2), 0, 0], nk: [-0.02 - 0.1 * b8, n5(t2 * 0.2, p2.seed) * 0.08 * (1 - b8), 0], fl: [-0.17, -0.16, 0.18, 0], fr: [0.18, 0.14 + 0.1 * b8, -0.26, 0.1], kl: [-0.18, 0.1, -1], kr: [0.18, 0.1, -1], gun: "no", bayo: c5 > 0.5 ? 1 : 0, look: null, fc: b8 > 0.3 ? "tense" : "tired", hand: [H4([-0.245, lerp(0.785, Math.min(1.35, y2 + 0.22), b8), lerp(-0.05 + n5(t2 * 0.19, p2.seed + 6) * 0.012, W4 + 0.045, b8)], [0.03, lerp(-0.97, 0.95, b8), -0.25], [lerp(0.97, 0, b8), 0, lerp(0.15, -1, b8)], { pole: [lerp(-0.3, -0.9, b8), lerp(-0.35, -0.6, b8), lerp(1, 0.3, b8)], curl: b8 > 0.5 ? "flat" : "relax" }), R2] };
 } };
 K4.v_lampup = { fade: 0.5, prop: "lamp4", f: (p2, t2, o2) => ({ p: [0, 0.945, 0.02], e: [-0.03, -0.06, 0], sp: [-0.06 + br4(p2, t2), -0.1, 0], nk: [0.02 + n5(t2 * 0.2, p2.seed) * 0.03, 0.06, 0.02], fl: [-0.16, -0.08, 0.16, 0], fr: [0.17, 0.1, -0.24, 0.05], kl: [-0.18, 0.1, -1], kr: [0.18, 0.1, -1], gun: "no", fc: "tired", hand: [H4([-0.23, 0.92, -0.1], [0.05, -0.95, -0.2], [0.95, 0, 0.1], { pole: [-0.8, -0.5, 0.4], curl: "relax" }), H4([0.24, 1.42 + S6(t2 * 1.3) * 0.012, -0.38], [-0.1, 0.12, -1], [-0.99, 0, 0.1], { pole: [0.75, -0.8, 0.2], curl: "fist" })] }) };
 var O4 = {};
@@ -27468,6 +27540,8 @@ function to(F3, o2, k3, b8, T6 = 0.5, e9) {
 }
 function sitAt(F3, p2, o2 = {}) {
   const { pl } = F3, Y6 = (p2[3] ?? 180) * PI6 / 180, L4 = o2.left ?? 1.15, R2 = o2.right ?? 1.15;
+  F3._zm?.();
+  F3._zm = null;
   pl.teleport([p2[0], p2[1] || 0, p2[2], p2[3] ?? 180]);
   pl.locked = pl.frozen = true;
   pl.eyeSet = o2.eye ?? 1.18;
@@ -27618,7 +27692,9 @@ async function tap(F3, o2) {
     h2.pulse = o2.nudge && t2 > o2.nudge;
     o2.tick?.(t2, dt || 0);
     if (o2.stop?.(t2)) return true;
-    return hit = show && t2 > (o2.dead ?? 0.12) && (I3.pressed("use") || !I3.touch && I3.pressed("fire") || t2 > 0.5 && I3.held("use") && !ctx2.url?.has?.("bot"));
+    hit = show && (I3.touch ? I3.tap("use") : I3.tap("use", "fire") || t2 > 0.4 && I3.held("use") && !ctx2.url?.has?.("bot"));
+    if (hit) I3.eat("use", "fire");
+    return hit;
   }, o2.max);
   if (play.hint === h2) play.hint = null;
   if (ctx2.flow.goal === G6) F3.goal(null);
@@ -27678,7 +27754,7 @@ function rev(F3) {
   }, get mode() {
     return mode;
   }, pressed() {
-    const p2 = mode >= 1 && (I3.pressed("reload") || clk);
+    const p2 = mode >= 1 && (I3.tap("reload") || clk);
     clk = false;
     return p2;
   }, async wait(o2 = {}) {
@@ -27704,7 +27780,7 @@ function rev(F3) {
 }
 async function pick22(F3, L4, o2 = {}) {
   const { ui, ctx: ctx2 } = F3, I3 = ctx2.input;
-  let r4 = -1, pre = -1, t2 = 0;
+  let r4 = -1, t2 = 0;
   ui.choose(L4, { up: true });
   const want = ctx2.url.get("p2") != null ? +ctx2.url.get("p2") : o2.bot ?? 0, G6 = { bot: () => {
     if (want >= 0 && t2 > (o2.botWait ?? 1.6)) I3.set("w" + (want + 1), ctx2.time % 0.5 < 0.12, "bot");
@@ -27714,13 +27790,14 @@ async function pick22(F3, L4, o2 = {}) {
   await F3.until((dt) => {
     t2 += dt || 0;
     o2.tick?.(t2, dt || 0);
-    for (let i2 = 0; i2 < L4.length; i2++) if (I3.pressed("w" + (i2 + 1))) pre = i2;
-    if (t2 > 0.3 && pre >= 0) {
-      r4 = pre;
-      return true;
-    }
+    for (let i2 = 0; i2 < L4.length; i2++) if (r4 < 0 && I3.tap("w" + (i2 + 1))) r4 = i2;
+    if (r4 >= 0) return true;
     return !!o2.stop?.(t2) || !!o2.t && t2 >= o2.t;
   });
+  if (r4 >= 0) {
+    ui.choose(L4, { only: r4 });
+    await F3.wait(0.22);
+  }
   ui.choose(null);
   for (let i2 = 0; i2 < L4.length; i2++) I3.set("w" + (i2 + 1), false, "bot");
   if (ctx2.flow.goal === G6) F3.goal(null);
@@ -27795,7 +27872,8 @@ function stub4(F3) {
   }, run() {
   }, pos: { toArray: () => P3 } }, drip: d6, desk: { glasses() {
   }, letter() {
-  } }, lamp: { oil() {
+  }, press() {
+  }, want: 0, fixed: false }, lamp: { oil() {
   }, now() {
   }, on() {
   } }, hand: { set() {
@@ -27832,12 +27910,25 @@ function makeDesk(F3) {
   D9.sit = (h2, m5, o2 = {}) => {
     audio.stopAll?.();
     D9.c = stage4(F3, "desk4", { h: h2, m: m5, ck: 0.2 });
+    ctx2.world.ek = 1.5;
+    later(() => {
+      ctx2.world.ek = 1;
+    });
     D9.c.wall?.patch?.("whole");
     lid.set({ on: true, heavy: 1, stop: 1, nap: true, hold: 0, force: null });
     lid.light("lamp", 1, true);
     sitAt(F3, [SEATS.tao[0], 0, SEATS.tao[1], 180], { pitch: -0.13, fov: 0.88 });
     D9.T = table(F3, four);
     D9.T.hands();
+    for (const w8 of four) {
+      const a5 = play.ai.pals[w8]?.actor;
+      if (a5 && !a5.noPack) {
+        a5.noPack = true;
+        later(() => {
+          a5.noPack = false;
+        });
+      }
+    }
     lid.onDoze = () => {
       D9.T.land("tao");
       if (!F3.hush) cue(F3, "\u4F60\u7761\u8FC7\u53BB\u4E86\u3002\u4ED6\u6572\u4E86\u4F60\u4E00\u4E0B\u3002", "You dropped off. He hit you.", null, { always: true, plain: true, t: 2.2 });
@@ -27852,12 +27943,12 @@ function makeDesk(F3) {
       F3.play.ai.pals[w8].prev.copy(F3.play.ai.pals[w8].pos);
     }
   };
-  const RG = D9.RG = { on: false, laps: 0, mine: 0, gap: 0.72, late: 0 };
+  const RG = D9.RG = { on: false, laps: 0, mine: 0, gap: 0.72, late: 0, solo: false };
   let ringP = null, nohe6 = 0;
   const lap = async () => {
     await D9.T.hit("qin", "tao");
     await F3.wait(RG.gap * 0.5);
-    await myHit("luo");
+    await (RG.solo ? selfUp("luo") : myHit("luo"));
     await F3.wait(RG.gap);
     await D9.T.hit("luo", "feng");
     await F3.wait(RG.gap * 0.6);
@@ -27876,7 +27967,28 @@ function makeDesk(F3) {
     RG.on = false;
     await ringP;
   };
+  async function selfUp(w8) {
+    D9.T.wake(w8);
+    D9.T.man[w8] = 1;
+    to(F3, D9.T.S[w8], "nod", 0, 0.14);
+    to(F3, D9.T.S[w8], "up", 1, 0.12);
+    F3.look(w8, pl.eyePos(new V8()).toArray());
+    F3.wait(2.3).then(() => {
+      if (D9.T.man[w8] === 1) D9.T.man[w8] = 0;
+      D9.T.last[w8] = D9.T.T;
+      to(F3, D9.T.S[w8], "up", 0, 0.8);
+    });
+    cue(F3, "\u4ED6\u9192\u7740\u3002\u8FD9\u4E00\u4E0B\u4E0D\u7528\u6572\u3002", "He's awake. No need to hit him this time.", null, { always: true, plain: true, t: 2.4 });
+    await F3.wait(1.1);
+    F3.look(w8, null);
+  }
   async function myHit(w8) {
+    while (D9.fs) await F3.wait(0.05);
+    if (D9.fh?.w === w8 && ctx2.time - D9.fh.t < 2) {
+      RG.mine++;
+      D9.T.man[w8] = 0;
+      return;
+    }
     const first = RG.mine === 0, lim = first ? 16 : 9;
     D9.T.man[w8] = 1;
     const s2 = D9.T.S[w8];
@@ -27904,6 +28016,22 @@ function makeDesk(F3) {
     D9.T.man[w8] = 0;
     D9.T.wake(w8);
   }
+  D9.free = () => {
+    D9.nofree = false;
+    D9.fs = 0;
+    F3.every(() => {
+      if (D9.fs || D9.nofree || play.hint || !D9.T || lid.lid > 0.6) return;
+      const w8 = D9.T.facing(["luo", "qin"], 0.55), s2 = w8 && D9.T.S[w8];
+      if (!s2 || s2.nod < 0.35 || s2.tap > 0 || !ctx2.input.tap("use", "fire")) return;
+      ctx2.input.eat("use", "fire");
+      D9.fs = 1;
+      D9.T.strike(w8).then(() => {
+        D9.fs = 0;
+        D9.fh = { w: w8, t: ctx2.time };
+        s2.flop = 0;
+      });
+    });
+  };
   const sayNum = async (id, o2 = {}) => {
     const t2 = await tap(F3, { zh: "\u62A5", en: "to answer", lab: ["\u62A5", "Answer"], botWait: 0.35, ...o2 });
     if (t2 >= 0) await F3.say(id);
@@ -27954,11 +28082,16 @@ function makeDesk(F3) {
         if (!f9) return;
         const y2 = f9.yaw, d6 = -0.34 + (s2.far || 0);
         o2.visible = true;
-        o2.position.set(f9.pos.x + Math.sin(y2) * d6, 0.8, f9.pos.z + Math.cos(y2) * d6);
+        {
+          const P3 = pl.pos, ax2 = P3.x - f9.pos.x, az = P3.z - f9.pos.z, al = Math.hypot(ax2, az) || 1;
+          o2.position.set(f9.pos.x + Math.sin(y2) * d6, 0.93, f9.pos.z + Math.cos(y2) * d6);
+          D9.ptY = Math.atan2(ax2 / al, az / al);
+        }
         D9.rk = (D9.rk || 0) + ((D9.rock ? 1 : 0) - (D9.rk || 0)) * 0.08;
         {
           const t2 = F3.ctx.time;
-          o2.rotation.set(PI6 + 0.13 * D9.rk * Math.sin(t2 * 7.3), y2, 0.1 * D9.rk * Math.sin(t2 * 5.1 + 1));
+          o2.rotation.order = "YXZ";
+          o2.rotation.set(PI6 - 0.95 + 0.16 * D9.rk * Math.sin(t2 * 7.3), D9.ptY + PI6, 0.12 * D9.rk * Math.sin(t2 * 5.1 + 1));
         }
         D9.c.H.potLid.visible = false;
       });
@@ -27966,6 +28099,7 @@ function makeDesk(F3) {
       POT();
       POT = null;
       o2.position.set(12.97, 1.18, 44.95);
+      o2.rotation.order = "XYZ";
       o2.rotation.set(0, 0.35, 0);
       o2.visible = D9.c.H.potLid.visible = true;
     }
@@ -28008,6 +28142,7 @@ async function f1(F3) {
     F3.fade(1, 0.01);
     D9.sit(8, 52);
     got();
+    D9.free();
     F3.step("\u6572");
     lid.lid = 1;
     F3.hush = true;
@@ -28030,6 +28165,17 @@ async function f1(F3) {
         if (!lid.on || S16.v.eyeTap) return false;
         if (lid.dry > 0.3 && !F3.hush) {
           cue(F3, "\u773C\u775B\u53D1\u6DA9\u4E86\u3002\u677E\u4E00\u4E0B\u624B,\u7728\u4E00\u7728\u3002", "Your eyes are burning. Let go a moment: that is a blink.", null, { always: true, plain: true, t: 4 });
+          {
+            let q9 = 0;
+            F3.every0((dt) => {
+              q9 += dt;
+              if (lid.lid > 0.6 && q9 > 0.4) {
+                ui.dropCues?.();
+                return true;
+              }
+              return q9 > 4;
+            });
+          }
           return true;
         }
         return false;
@@ -28052,7 +28198,8 @@ async function f1(F3) {
     await F3.say("f1_he1");
     D9.ring();
     await F3.until(() => RG.mine >= 1);
-    const two3 = F3.until(() => RG.laps >= 2 && RG.mine >= 2).then(() => D9.stopRing());
+    RG.solo = true;
+    const two3 = F3.until(() => RG.laps >= 2).then(() => D9.stopRing());
     await F3.wait(0.8);
     await say("f1_he2", 0.5, "f1_luo1", 0.35, "f1_he3", 0.5, "f1_luo7", 0.9, "f1_luo8", 0.6);
     F3.gaze("he", 2.4);
@@ -28120,6 +28267,7 @@ async function f1(F3) {
     lid.lid = 1;
   })) {
     pl.locked = true;
+    D9.nofree = true;
     F3.hush = false;
     F3.step("\u62A5\u6570");
     c5.clock.set(9, 0, 0);
@@ -28137,8 +28285,11 @@ async function f1(F3) {
     await F3.say("f1_2");
     await F3.wait(0.7);
     hear2(0.12);
-    F3.gaze([HE[0], HE[1], HE[2] - 0.3], 2.2);
+    F3.gaze([HE[0], HE[1] + 0.05, HE[2] - 0.1], 2.2);
+    const z0 = pl.fovK || 1;
+    F3.zoom(z0 * 0.62, 1.1);
     await rap(F3, T6.S?.he, HE, 7, 0.82, 0.55);
+    F3.zoom(z0, 1);
     F3.gaze(null);
     T6.wake("qin");
     await F3.say("f1_10");
@@ -28454,7 +28605,7 @@ function makeChalk(F3, o2 = {}) {
 }
 
 // src/flow/f2.js
-var PX = HOLE[0];
+var PX = WX + 0.207;
 var DEEP = HOLE[2];
 var YD = HOLE[1];
 var Z0 = 45.9;
@@ -28561,6 +28712,7 @@ async function f2(F3) {
   function listen() {
     let ear = false;
     F3.every((dt) => {
+      if (hm4 && hm4.g.visible && lid.lid < 0.9) hm4.g.visible = false;
       if (busy || !F3.canHear) {
         if (ear && !F3.canHear) {
           ear = false;
@@ -28590,7 +28742,7 @@ async function f2(F3) {
         ear = false;
         audio.room("wall4");
       }
-      if (hm4 && hm4.g.visible && !shut && Math.abs(hm4.g.position.z - pl.pos.z) > 0.22) hm4.g.visible = false;
+      if (hm4 && hm4.g.visible && !shut) hm4.g.visible = false;
     });
   }
   const src = [];
@@ -28674,7 +28826,7 @@ async function f2(F3) {
       h2.pulse = t2 > 12;
       if (t2 > 9) chalk.arrow = 1;
       o2.tick?.(t2);
-      if (t2 < 0.4 || !ctx2.input.pressed("use")) return false;
+      if (!play.hint || !ctx2.input.tap("use")) return false;
       const d6 = Math.abs(pl.pos.z - o2.at);
       if (o2.any || d6 <= o2.tol) {
         z2 = pl.pos.z;
@@ -28695,7 +28847,9 @@ async function f2(F3) {
   const side = (() => {
     let e9 = null, on = false, told = 0;
     const en = ctx2.settings.v.lang === "en";
-    return { show(v11, d6) {
+    return { fresh() {
+      told = 0;
+    }, show(v11, d6) {
       if (!v11) {
         if (on) {
           on = false;
@@ -28739,7 +28893,7 @@ async function f2(F3) {
     F3.gaze([wx(z2), y2 + 0.02, z2], 8);
     await F3.wait(0.3);
     audio.play("pencil", { pos: [WX, y2, z2], vol: 1.6 });
-    const cx = wx(z2) + (i2 === 2 ? 0.035 : 0);
+    const cx = wx(z2) + (i2 === 2 ? 0.022 : 0);
     await ramp(F3, 0.42, (k3) => c5.wall?.cross(i2, z2, y2, k3 * 0.5, cx), false);
     audio.play("pencil", { pos: [WX, y2, z2], vol: 1.6 });
     await ramp(F3, 0.38, (k3) => c5.wall?.cross(i2, z2, y2, 0.5 + k3 * 0.5, cx), false);
@@ -28823,6 +28977,17 @@ async function f2(F3) {
     F3.gaze([1, 1.45, 44.1], 2.2);
     await teachEye(F3, { T: 1.2 });
     lid.nap = false;
+    {
+      const eh = { zh: "\u7741\u773C", en: "to open your eyes", lab: ["\u5DE6\u62C7\u6307", "left thumb"], key: "eye", hold: true, big: true, any: true, k: 0 };
+      let dz = 0;
+      F3.every((dt) => {
+        const on = ctx2.flow.step === "\u542C";
+        dz = on && lid.force == null && lid.closed ? dz + dt : 0;
+        if (dz > 0.6 && !play.hint) play.hint = eh;
+        else if (play.hint === eh && (lid.lid < 0.4 || !on)) play.hint = null;
+        return !on;
+      });
+    }
     F3.look("feng", null);
     await say("f2_luo1", 0.5, "f2_feng1", 0.6);
     S16.aim = [1.35, 1.45, Z0 + 1.25];
@@ -28953,6 +29118,7 @@ async function f2(F3) {
       chalk.add({ p: [wx(z2), 1.22, z2], r: 1.5, a: 0.5, T: 1 });
       F3.shake(0.2);
       hush3 = ctx2.time + 3.4;
+      if (near1.on !== false && Math.abs(z2 - REAL) < 2.2) near1.t = 0.3;
       await ramp(F3, 0.26, (k3) => {
         F3.v3.k = 0.62 + k3 * 0.38;
       });
@@ -28993,6 +29159,9 @@ async function f2(F3) {
     deep.t = 0.4;
     free();
     F3.obj("\u8FD8\u6709\u4E00\u4E2A\u3002\u6CBF\u7740\u5899\u8FB9\u8D70\u8FB9\u6572,\u627E\u542C\u89C1\u6572\u5C31\u505C\u624B\u7684\u90A3\u4E2A\u3002", "There's another. Walk along the wall, knock as you go, and find the one that stops.");
+    side.fresh();
+    near1.a *= 0.5;
+    near1.vol *= 0.65;
     let q32 = null, bt = 0, ph2 = 0, tt = 0, far2 = 0;
     const KH = { zh: "\u6572\u5899", en: "to knock", lab: ["\u6572\u5899", "Knock"], key: "use", big: true, low: true, any: false, k: 0 }, XH = { zh: "\u753B\u53C9", en: "to chalk a cross", lab: ["\u753B\u53C9", "Cross"], key: "use", big: true, low: true, any: false, k: 0 };
     const G6 = { bot: (dt, b8) => {
@@ -29037,9 +29206,10 @@ async function f2(F3) {
         });
         F3.go("qin", [2.75, 0, 33.7, 205], { sp: 3 });
       }
-      cue(F3, "\u7CAE\u5305\u6321\u7740\u3002\u8DDF\u7740\u706F\u7ED5\u8FC7\u53BB,\u63A5\u7740\u5F80\u5317\u6478\u3002", "Sacks in the way. Follow the lamp round them and keep going north.", null, { always: true, plain: true, t: 4.2 });
-      F3.gaze("qin", 3);
-      await F3.wait(1.1);
+      cue(F3, "\u7CAE\u5305\u6321\u7740\u3002\u8DDF\u7740\u706F\u7ED5\u8FC7\u53BB,\u63A5\u7740\u5F80\u5317\u6478\u3002", "Sacks in the way. Follow the lamp round them and keep going north.", null, { always: true, plain: true, t: 4.6 });
+      await F3.wait(0.9);
+      F3.gaze("qin", 1.3);
+      await F3.wait(1.3);
       await glide(3.55, 40.3, [3.3, 1.1, 36], 1, 3.5);
       await glide(3.75, 37.2, [2.4, 1, 34], 1.5, 3.5);
       await glide(1.55, 35.1, [PX, 1.15, 34.75], 1.3, 3.5);
@@ -29069,7 +29239,7 @@ async function f2(F3) {
       if (going) return;
       tt += dt;
       far2 = lid.lid > 0.8 && Math.abs(pl.pos.z - DEEP) > 2 ? far2 + dt : lid.lid < 0.3 && Math.abs(pl.pos.z - DEEP) < 1.4 ? 0 : far2;
-      side.show(far2 > 2.2 && tt > 5, DEEP - pl.pos.z);
+      side.show(far2 > 1.3 && tt > 2.5, DEEP - pl.pos.z);
       chalk.src = { p: [PX, YD, DEEP] };
       chalk.arrow = tt > 10 ? 1 : 0;
     });
@@ -29079,11 +29249,11 @@ async function f2(F3) {
           play.hint = null;
           return false;
         }
-        const stopped = ctx2.time < hush3, at4 = Math.abs(pl.pos.z - DEEP) <= 0.75;
+        const stopped = ctx2.time < hush3, at4 = Math.abs(pl.pos.z - DEEP) <= 1.15;
         const h2 = stopped && kn > 1 && at4 ? XH : KH;
         play.hint = h2;
         h2.pulse = tt > 16;
-        return ctx2.input.pressed("use");
+        return ctx2.input.tap("use");
       });
       if (play.hint === XH) {
         q32 = pl.pos.z;
@@ -29091,7 +29261,8 @@ async function f2(F3) {
       }
       play.hint = null;
       await knock2();
-      if (Math.abs(pl.pos.z - DEEP) <= 0.75) hush3 = Math.max(hush3, ctx2.time + 4.5);
+      if (Math.abs(pl.pos.z - DEEP) <= 1.15) hush3 = Math.max(hush3, ctx2.time + 4.5);
+      else if (over && Math.abs(pl.pos.z - DEEP) < 3.4) cue(F3, pl.pos.z > DEEP ? "\u505C\u624B\u4E86\u3002\u5B83\u8FD8\u5728\u53F3\u8FB9\u4E00\u70B9\u3002" : "\u505C\u624B\u4E86\u3002\u5B83\u8FD8\u5728\u5DE6\u8FB9\u4E00\u70B9\u3002", pl.pos.z > DEEP ? "It stopped. A little further right." : "It stopped. A little further left.", null, { always: true, plain: true, t: 2.6 });
       else if (Math.abs(pl.pos.z - REAL) < 0.8 && kn > 1 && !miss3++) cue(F3, "\u5B83\u7167\u6837\u51FF\u3002\u505A\u6837\u5B50\u7684\u3002", "It keeps right on. That one's for show.", null, { always: true, plain: true, t: 2.4 });
     }
     tick2();
@@ -29279,7 +29450,7 @@ function newsMesh() {
 var ME = [8.3, 0, 52.5, 180];
 var P0 = { qin: [9.32, 52.62, 190], luo: [7.22, 52.5, 166], feng: [10.35, 51.55, 206], he: [9.7, 50.6, 196] };
 var BANK = [8, 3, 96];
-var QE = [9.95, 0, 52.35, 196];
+var QE = [8.85, 0, 51.42, 190];
 var FE = [9.2, 0, 52.72, 190];
 async function f3(F3) {
   const { ctx: ctx2, pl, play, ui, audio } = F3, lid = ctx2.lid, C10 = F3.choice, B6 = () => c5.out?.bank;
@@ -29371,7 +29542,7 @@ async function f3(F3) {
     F3.hush = false;
     kid = lidKid(F3, { gap: 5.5, vol: 0.5 });
     kid.stop();
-    cue(F3, "\u98CE\u53E3\u4E0A\u3002\u677E\u5F00\u624B,\u773C\u76AE\u4E5F\u53EA\u843D\u4E00\u534A\u3002", "The wind is cold here. Let go, and your eyes only half close.", null, { always: true, plain: true, t: 4 });
+    cue(F3, "\u98CE\u53E3\u4E0A,\u51B7\u3002\u5728\u8FD9\u513F\u677E\u4E86\u624B,\u773C\u76AE\u4E5F\u5408\u4E0D\u4E25,\u4E0D\u4F1A\u7761\u8FC7\u53BB\u3002", "Cold wind here. Even if you let go, your eyes won't shut all the way.", null, { always: true, plain: true, t: 4 });
     await F3.wait(1.6);
     F3.gaze("qin", 1.8);
     await qinHit();
@@ -29388,7 +29559,7 @@ async function f3(F3) {
   }
   async function echo() {
     F3.step("\u6572");
-    let hits = [], last = 0, t2 = 0, idle = 0, n9 = 0, mess = 0, busy = 0, qn = 0;
+    let hits = [], last = 0, t2 = 0, idle = 0, n9 = 0, mess = 0, rd = 0, busy = 0, qn = 0;
     F3.obj("\u6572\u6572\u81EA\u5DF1\u7684\u94A2\u76D4\u3002\u5BF9\u5CB8\u5728\u5B66\u4F60\u3002", "Knock on your helmet. The far bank is copying you.");
     F3.gaze([8, 2.2, 96], 1.4);
     F3.wait(1.4).then(() => F3.gaze(null));
@@ -29404,6 +29575,7 @@ async function f3(F3) {
     F3.v3.set("bayo", { k: 0 });
     const answer = async (L4) => {
       busy = 1;
+      rd++;
       const rough = L4.length >= 4;
       for (let i2 = 0; i2 < L4.length && i2 < 6; i2++) {
         if (i2) await F3.wait(cl2(L4[i2] - L4[i2 - 1], 0.44, 0.8));
@@ -29431,9 +29603,9 @@ async function f3(F3) {
     await F3.until((dt) => {
       dt = dt || 0;
       t2 += dt;
-      play.hint = busy ? null : h2;
+      play.hint = h2;
       h2.pulse = t2 > 4 && !n9;
-      if (!busy && ctx2.input.pressed("use")) {
+      if (ctx2.input.tap("use", "fire")) {
         mine();
         hits.push(t2);
         last = t2;
@@ -29457,7 +29629,7 @@ async function f3(F3) {
           busy = 0;
         });
       }
-      return !busy && !hits.length && (mess > 0 || t2 > 17 && n9 > 0 || t2 > 15);
+      return !busy && !hits.length && (mess > 0 || rd >= 3 && idle > 1.1 || t2 > 17 && n9 > 0 && idle > 1.1 || t2 > 18 && !n9);
     });
     if (play.hint === h2) play.hint = null;
     F3.goal(null);
@@ -29513,9 +29685,11 @@ async function f3(F3) {
     audio.play("f_paper_fold", { pos: headOf(F3, "qin").toArray(), vol: 0.7 });
     await F3.wait(0.5);
     await F3.say("f3_qin2");
+    F3.look("qin", [9.42, 1.1, 53]);
     await F3.wait(0.5);
     await F3.say("f3_qin3");
     await F3.wait(0.4);
+    F3.look("qin", null);
     F3.gaze("luo", 2);
     F3.look("luo", "he");
     await F3.say("f3_luo3");
@@ -29596,10 +29770,10 @@ async function f3(F3) {
       const f9 = play.ai.pals.feng;
       f9.actor.stop?.(0.4);
       F3.anim("feng", "rise_sit");
-      await F3.wait(1);
-      act(F3, "feng", "look_out");
       F3.keep("qin", false);
       F3.go("qin", QE);
+      await F3.wait(1.15);
+      act(F3, "feng", "look_out");
       F3.keep("feng", false);
       F3.go("feng", FE);
       F3.look("feng", mouth());
@@ -29702,7 +29876,7 @@ async function f3(F3) {
     const M5 = (x2, z2, yaw, k3, o2 = {}) => ({ k: k3, x: x2, z: z2, yaw, act: 0, h: 1, s: 0.2 + Math.abs(x2 * 7.3 + z2) % 1 * 0.7, lean: 0, ...o2 }), HERO = (o2) => M5(0, 0, 0, "suit", { hat: 1, s: 0.21, ...o2 });
     await Promise.race([b8?.ready, F3.wait(6)]);
     b8?.bare(true);
-    const me = (n9, o2 = {}) => ({ n: n9, h: 1.78, x: 0, z: 0, k: 0.9, m: 0.3, ...o2 }), LL2 = (o2 = {}) => ({ n: "mob_a", u: [0, 0.385], h: 2.04, x: 1.12, z: -0.1, k: 0.8, m: 0.9, ...o2 }), RR = (o2 = {}) => ({ n: "mob_a", u: [0.63, 1], h: 2.04, x: -1.16, z: -0.05, k: 0.8, m: 0.9, ...o2 });
+    const me = (n9, o2 = {}) => ({ n: n9, h: 1.78, x: 0, z: 0, k: 0.9, m: 0.3, ...o2 }), LL2 = (o2 = {}) => ({ n: "mob_l", h: 2.04, x: 1.12, z: -0.1, k: 0.8, m: 0.9, ...o2 }), RR = (o2 = {}) => ({ n: "mob_r", h: 2.04, x: -1.16, z: -0.05, k: 0.8, m: 0.9, ...o2 });
     const bk = (n9, u4, x2, z2, k3 = 0.34, o2 = {}) => ({ n: n9, u: u4, h: n9 === "mob_a" ? 2.04 : 1.56, x: x2, z: z2, k: k3, m: 0.6, ...o2 });
     const SC2 = [
       () => {
@@ -29715,11 +29889,11 @@ async function f3(F3) {
       },
       () => {
         b8?.lamp([0.14, 1.13, -0.04], 0.4);
-        b8?.cards([me("man_3", { k: 0.85 }), RR({ n: "mob_b", u: [0.6, 0.8], h: 1.56, x: 0.62, z: 0.35, k: 0.6 }), LL2({ x: 1.12, z: -0.12 }), RR({ x: -1, z: -0.14 }), bk("mob_b", [0, 0.19], -0.62, 0.7, 0.42), bk("mob_a", [0.44, 0.66], 2.05, 0.8, 0.36), bk("mob_b", [0.8, 1], -2, 0.9, 0.36)]);
+        b8?.cards([me("man_3", { k: 0.85 }), RR({ n: "mob_b", u: [0.6, 0.8], h: 1.56, x: 0.62, z: 0.35, k: 0.6 }), LL2({ x: 1.12, z: -0.12 }), RR({ x: -1, z: -0.14 }), bk("mob_b", [0, 0.19], -0.62, 0.7, 0.42), bk("mob_l", void 0, 2.15, 0.8, 0.36, { h: 2.04, flip: 1 }), bk("mob_b", [0.8, 1], -2, 0.9, 0.36)]);
       },
       () => {
         b8?.lamp([0.1, 2.3, 0.35], 0.95);
-        b8?.cards([{ n: "mob_a", h: 2.06, x: 0.05, z: -0.22, k: 1, m: 1.5 }, { n: "mob_a", h: 2.12, x: -1.75, z: 0.35, k: 0.55, flip: 1, m: 1.7 }, { n: "mob_a", u: [0.3, 1], h: 2.1, x: 1.95, z: 0.4, k: 0.55, flip: 1, m: 1.7 }, { n: "mob_a", u: [0.33, 1], h: 2.22, x: 0.55, z: 0.9, k: 0.34, m: 1.9 }, { n: "mob_a", u: [0.4, 0.95], h: 2.26, x: -0.75, z: 1.1, k: 0.28, flip: 1, m: 1.9 }]);
+        b8?.cards([{ n: "mob_a", h: 2.06, x: 0.05, z: -0.22, k: 1, m: 1.5 }, { n: "mob_a", h: 2.12, x: -1.75, z: 0.35, k: 0.55, flip: 1, m: 1.7 }, { n: "mob_r", h: 2.1, x: 1.95, z: 0.4, k: 0.55, flip: 1, m: 1.7 }, { n: "mob_a", h: 2.22, x: 0.55, z: 0.9, k: 0.34, m: 1.9 }, { n: "mob_a", h: 2.26, x: -0.75, z: 1.1, k: 0.28, flip: 1, m: 1.9 }]);
         b8?.bare(false);
         let a5 = 0;
         const w8 = F3.every((dt) => {
@@ -29794,15 +29968,15 @@ async function f3(F3) {
     });
     await F3.wait(1.2);
     ready = true;
-    await F3.until(() => i2 >= 1, 16);
+    await F3.until(() => i2 >= 1, 9);
     if (i2 < 1) {
       next();
     }
     await F3.wait(0.5);
     await far2("f3_b1", [m0[0] - 1, 2.2, m0[2]]);
-    await F3.wait(1);
+    await F3.wait(0.6);
     ready = true;
-    await F3.until(() => i2 >= 2, 12);
+    await F3.until(() => i2 >= 2, 6.5);
     if (i2 < 2) next();
     await F3.wait(0.3);
     await far2("f3_b4", [m0[0] + 1.5, 2.2, m0[2]]);
@@ -29811,7 +29985,7 @@ async function f3(F3) {
     await F3.wait(1.3);
     await far2("f3_b2", [m0[0] + 2, 2.2, m0[2]]);
     ready = true;
-    await F3.until(() => i2 >= 3, 9);
+    await F3.until(() => i2 >= 3, 6.5);
     if (i2 < 3) next();
     far2("f3_b3", [m0[0] - 1, 2.2, m0[2]]);
     await F3.wait(0.8);
@@ -29843,12 +30017,12 @@ async function f3(F3) {
         bb += dt;
         ctx2.input.set("w1", bb > 1.2 && bb % 2.2 < 0.1, "bot");
       }
-      if (ctx2.input.pressed("w1") && cd < 0) {
+      if (cd < 0 && ctx2.input.tap("w1")) {
         cd = 1.15;
         sh++;
         F3.say("f3_tao2", { vol: Math.min(1.7, 1 + 0.2 * sh) });
       }
-      if (ctx2.input.pressed("w2") && cd < 0.8) {
+      if (cd < 0.8 && ctx2.input.tap("w2")) {
         cd = 0.9;
         kn++;
         audio.play("f_dang_self");
@@ -29937,6 +30111,14 @@ async function f3(F3) {
   })) {
     F3.step("\u4ED6\u95EE");
     B6()?.mob([]);
+    act(F3, "feng", "none");
+    F3.keep("feng");
+    {
+      const p2 = play.ai.pals.feng;
+      p2.pos.set(9.12, 0, 52.28);
+      p2.prev.copy(p2.pos);
+      p2.yaw = 160 * PI6 / 180;
+    }
     F3.wait(0.5).then(() => F3.gaze("feng", 1.2));
     await F3.wait(3.4);
     F3.look("feng", "tao");
@@ -29945,11 +30127,13 @@ async function f3(F3) {
     C10.f3tell = r4 === 0 ? "left" : r4 === 1 ? "down" : null;
     if (r4 === 0) {
       await F3.say("f3_tao3a");
+      F3.gaze("feng", 1.6);
       await F3.wait(1.6);
       F3.look("feng", mouth());
       await F3.say("f3_feng11a");
     } else if (r4 === 1) {
       await F3.say("f3_tao3b");
+      F3.gaze("feng", 1.6);
       await F3.wait(1.4);
       F3.look("feng", mouth());
       await F3.say("f3_feng11b");
@@ -29985,25 +30169,25 @@ var FH2 = 4.4;
 var WZ = [42.2, 47.3, 51.3];
 var GUN = [-12.6, 0, 45.75];
 var DG = [-26.5, 46.6];
-var TOP = 60.5;
+var TOP2 = 60.5;
 var END = 37;
 async function f4(F3) {
   const { ctx: ctx2, pl, play, ui, audio } = F3, lid = ctx2.lid, C10 = F3.choice, W4 = () => c5.out?.west;
   let c5 = null, wi = 0, humL = null, dig = null, hits = 0, blind = 0, bT = 0, told = 0;
   const S16 = { feng: { nod: 0 } }, feng = () => play.ai.pals.feng, zw = () => WZ[wi], bot = () => !!ctx2.url?.has?.("bot");
-  const seatP = (i2) => [1.62, FH2, WZ[i2] + 0.62, 90], fengP = (i2) => [1.18, FH2, WZ[i2] - 0.36, 90];
+  const seatP = (i2) => [1.62, FH2, WZ[i2] + 0.62, 90], fengP = (i2) => [1.32, FH2, WZ[i2] - 0.36, 90];
   const fengAt = (i2) => {
     const f9 = F3.pal("feng", fengP(i2));
     F3.keep("feng");
     f9.actor.helmet(true);
     f9.actor.hold("zhongzheng");
     S16.feng.sl = 0;
-    act(F3, "feng", "v_guard", { s: S16.feng });
+    act(F3, "feng", "v_guard", { s: S16.feng, hi: 1 });
     f9.actor.aim?.(new V8(-26, 1, WZ[i2] - 1));
   };
   let lk = 0;
   const sit2 = (i2) => {
-    sitAt(F3, seatP(i2), { eye: EYE, fov: 0.8, left: 0.95, right: 0.95, pitch: -0.1, lo: -0.5, hi: 0.3 });
+    sitAt(F3, seatP(i2), { eye: EYE, fov: 0.66, left: [0.55, 0.72, 0.95][i2], right: 0.95, pitch: -0.1, lo: -0.5, hi: 0.3 });
     const ol = pl.onLook;
     pl.onLook = (x2, y2, d6) => {
       if (Math.abs(x2) + Math.abs(y2) > 3e-4) lk = ctx2.time;
@@ -30046,7 +30230,7 @@ async function f4(F3) {
     w8?.show(true);
     w8?.at(WZ[i2]);
     w8?.far?.(-1);
-    w8?.beam(TOP, 0);
+    w8?.beam(TOP2, 0);
     w8?.digger(1);
     wi = i2;
     for (const q9 of ["he", "luo", "qin"]) play.ai.drop?.(q9);
@@ -30071,12 +30255,12 @@ async function f4(F3) {
     F3.lights([{ p: [2.6, FH2 + 1.9, WZ[i2] - 1.4], c: [0.55, 0.68, 1], i: 4.5, r: 4.2 }]);
     beamRun();
   };
-  const L4 = { z: TOP, on: false, lit: 0, dark: 0, n: 0, hold: 5, gap: 8.5, near: false };
+  const L4 = { z: TOP2, on: false, lit: 0, dark: 0, n: 0, hold: 5, gap: 8.5, near: false };
   let wash = null, glare = false;
   function beamRun() {
     glare = false;
     later(() => document.getElementById("ui")?.classList.remove("glare"));
-    L4.z = TOP;
+    L4.z = TOP2;
     L4.on = false;
     L4.lit = 0;
     L4.dark = 0;
@@ -30089,9 +30273,10 @@ async function f4(F3) {
     let st = 0, op = 0, nv2 = 0;
     F3.every((dt) => {
       const w9 = W4();
-      if (L4.on) {
+      if (L4.on && L4.stay > 0) L4.stay -= dt;
+      else if (L4.on) {
         const d7 = L4.z - zw(), slow = Math.abs(d7) < 1;
-        L4.z -= dt * (slow ? 2 / L4.hold : d7 > 0 ? 2.5 : 4.2);
+        L4.z -= dt * (slow ? 2 / L4.hold : (d7 > 4.6 ? 5.2 : d7 > 0 ? 2.7 : 4.6) * (L4.v || 1));
         if (L4.z < END) {
           L4.on = false;
           L4.dark = 0;
@@ -30107,7 +30292,7 @@ async function f4(F3) {
       lid.px = 0.5 + 0.35 * cl2((L4.z - zw()) / 3, -1, 1);
       st = L4.lit > 0.6 && lid.lid < 0.45 ? st + dt : 0;
       const dz0 = L4.z - zw(), pre = L4.on && dz0 > 0 ? ss2((5.2 - dz0) / 3.6) * 0.17 : 0;
-      if (L4.on && !L4.said) {
+      if (L4.on && !L4.said && dz0 < 4.3) {
         L4.said = 1;
         L4.k = (L4.k || 0) + 1;
         if (L4.k > 1 && L4.k < 9 && !L4.mute) cue(F3, "\u706F\u6765\u4E86\u3002\u5408\u773C\u3002", "Light coming. Shut your eyes.", null, { always: true, plain: true, t: 1.9 });
@@ -30150,9 +30335,14 @@ async function f4(F3) {
     }
     if (blind === 2) cue(F3, "\u51AF\u5FB7\u6D77\u5728\u7A97\u53F0\u4E0A\u591A\u57AB\u4E86\u4E00\u5305\u3002\u706F\u77EE\u4E86\u4E00\u622A\u3002", "Feng shoves another sack onto the sill. Less of it gets in.", null, { always: true, plain: true, t: 3 });
   }
+  const calm = (k3 = 5.5) => {
+    if (L4.on) L4.stay = L4.near ? 0 : k3;
+    else L4.dark = Math.min(L4.dark, L4.gap - k3);
+  };
   const sweep = () => {
-    L4.z = TOP;
+    L4.z = TOP2;
     L4.on = true;
+    L4.stay = 0;
   }, blindNow = () => bT > 0.35, safe = () => !L4.on && !blindNow() && lid.lid < 0.5;
   let run = null;
   const cycle = (v11 = true) => {
@@ -30185,30 +30375,90 @@ async function f4(F3) {
     if (!m5) return;
     const st = F3.every(() => {
       const p2 = m5.pos;
-      rimP[0] = p2.x - 1.5;
-      rimP[1] = p2.y + 2;
-      rimP[2] = p2.z + 0.9;
+      const h2 = o2.at || [-1.5, 2, 0.9];
+      rimP[0] = p2.x + h2[0];
+      rimP[1] = p2.y + h2[1];
+      rimP[2] = p2.z + h2[2];
       rimQ[0] = p2.x - 0.6;
       rimQ[1] = p2.y + 1.6;
       rimQ[2] = p2.z - 1.7;
     });
-    const kl = F3.lights([{ p: rimP, c: [1, 0.5, 0.18], i: 26, r: 4.6, fk: 1 }, { p: rimQ, c: [0.62, 0.74, 1], i: o2.cool ?? 3, r: 3.6 }]);
+    const kl = F3.lights([{ p: rimP, c: [1, 0.5, 0.18], i: o2.hot ?? 64, r: 4.6, fk: 1 }, { p: rimQ, c: [0.62, 0.74, 1], i: o2.cool ?? 9, r: 3.6 }]);
     rimOff = () => {
       st();
       kl();
     };
   };
+  let dotT = null;
+  const dot3 = (c6, sz) => {
+    const T6 = ctx2.THREE;
+    if (!dotT) {
+      const k3 = document.createElement("canvas");
+      k3.width = k3.height = 64;
+      const g5 = k3.getContext("2d"), q9 = g5.createRadialGradient(32, 32, 0, 32, 32, 32);
+      q9.addColorStop(0, "#fff");
+      q9.addColorStop(0.16, "rgba(255,255,255,.85)");
+      q9.addColorStop(0.34, "rgba(255,255,255,.20)");
+      q9.addColorStop(1, "rgba(255,255,255,0)");
+      g5.fillStyle = q9;
+      g5.fillRect(0, 0, 64, 64);
+      dotT = new T6.CanvasTexture(k3);
+    }
+    const m5 = new T6.SpriteMaterial({ map: dotT, transparent: true, depthWrite: false, blending: T6.AdditiveBlending, fog: false });
+    const o2 = new T6.Sprite(m5);
+    o2.scale.setScalar(sz);
+    o2.renderOrder = 8;
+    ctx2.scene.add(o2);
+    later(() => {
+      ctx2.scene.remove(o2);
+      m5.dispose();
+    });
+    o2.lum = (v11) => {
+      o2.visible = v11 > 0.01;
+      m5.color.setRGB(c6[0] * v11, c6[1] * v11, c6[2] * v11);
+    };
+    o2.lum(0);
+    return o2;
+  };
+  const alive = (m5, o2 = {}) => {
+    const E6 = o2.smoke === false ? null : dot3([5, 1.5, 0.3], 0.17), H9 = dot3([2.2, 2, 1.7], 0.17), h2 = new V8(), d6 = new V8();
+    let t2 = 1.2 + (o2.ph || 0), y0 = null, gl = 0, puff = false;
+    F3.every((dt) => {
+      if (!(m5.hp > 0) || m5.actor.gone) {
+        E6?.lum(0);
+        H9.lum(0);
+        return true;
+      }
+      t2 += dt;
+      const u4 = t2 % 3.6, a5 = u4 < 0.5 ? ss2(u4 / 0.5) : u4 < 1.3 ? 1 : u4 < 1.8 ? 1 - ss2((u4 - 1.3) / 0.5) : 0;
+      (m5.actor.head || m5.actor.root).getWorldPosition(h2);
+      const y2 = m5.yaw ?? 0;
+      d6.set(-Math.sin(y2), 0, -Math.cos(y2));
+      E6?.position.copy(h2).addScaledVector(d6, 0.17).setY(h2.y - 0.02);
+      E6?.lum(0.16 + 0.62 * a5);
+      if (u4 > 1.9 && !puff) {
+        puff = true;
+        F3.world.fx?.dust?.(new V8(h2.x + d6.x * 0.25, h2.y, h2.z + d6.z * 0.25), { s0: 0.1, s1: 0.62, op: 0.42, life: 1.9, v: new V8(d6.x * 0.35 + 0.05, 0.22, d6.z * 0.35) });
+      }
+      if (u4 < 1) puff = false;
+      if (y0 != null) gl = Math.max(gl * Math.exp(-dt * 3), Math.min(1, Math.abs(Math.atan2(Math.sin(y2 - y0), Math.cos(y2 - y0))) / Math.max(dt, 1e-3) * 1.6));
+      y0 = y2;
+      H9.position.copy(h2).addScaledVector(d6, 0.05);
+      H9.position.y += 0.13;
+      H9.lum(0.02 + 0.24 * gl + 0.1 * Math.max(0, Math.sin(t2 * 2.3)) ** 8);
+    });
+  };
   let zf = 0, unZ = null, zh = 0;
   const squint = (a5, see, dt) => {
     const w8 = ctx2.time < zh ? 1 : see ? ss2((0.4 - a5) / 0.28) : 0;
     zf += (w8 - zf) * (1 - Math.exp(-dt * (w8 > zf ? 2.6 : 1.8)));
-    pl.fovK = 0.8 - 0.32 * zf;
+    pl.fovK = 0.66 - 0.33 * zf;
   };
   async function spot(at4, o2 = {}) {
     unZ?.();
     unZ = null;
-    let on = false, t2 = 0, look = 0, seek = 0;
-    const h2 = { zh: o2.zh || "\u90A3\u513F", en: o2.en || "there", lab: o2.lab || ["\u90A3\u513F", "There"], key: "use", big: true, low: true, any: true, drag: true, k: 0 };
+    let on = false, t2 = 0, seek = 0, hold3 = 0, miss = -9, mn = 0, n9 = 0, got = 0;
+    const I3 = ctx2.input, lim = I3.touch ? 0.2 : 0.17, help = o2.help || 8, h2 = { zh: o2.zh || "\u6307\u7ED9\u4ED6", en: o2.en || "to point him out", lab: o2.lab || ["\u6307", "Point"], key: "use", big: true, low: true, any: true, drag: true, k: 0 };
     const G6 = { bot: (dt, b8) => {
       const p2 = at4();
       b8.aim(p2[0], p2[1], p2[2], 0.1);
@@ -30216,6 +30466,7 @@ async function f4(F3) {
     } };
     F3.goal(G6);
     let dz = 0;
+    I3.eat("use", "fire");
     const r4 = await F3.until((dt) => {
       dt = dt || 0;
       t2 += dt;
@@ -30231,52 +30482,66 @@ async function f4(F3) {
         }
       });
       const see = lid.lid < 0.5 && !blindNow() && L4.lit < 0.3;
-      on = see && a5 < (on ? 0.15 : ctx2.input.touch ? 0.13 : 0.1);
+      on = see && a5 < lim;
+      hold3 = on ? hold3 + dt : Math.max(0, hold3 - dt * 3);
       squint(a5, see && !o2.wide, dt);
-      if (on) {
+      {
         const v11 = prj.set(...p2).project(ctx2.camera);
         ring2.style.left = (v11.x * 0.5 + 0.5) * 100 + "%";
         ring2.style.top = (0.5 - v11.y * 0.5) * 100 + "%";
-        ring2.style.opacity = 1;
+        ring2.style.opacity = on && hold3 > 2.5 ? 0.8 : 0;
+      }
+      if (on && hold3 > 0.5 && ctx2.time - lk > 0.4) {
         const Y6 = Math.atan2(-(p2[0] - pl.pos.x), -(p2[2] - pl.pos.z)), dy = Math.atan2(Math.sin(Y6 - pl.yaw), Math.cos(Y6 - pl.yaw));
-        if (ctx2.time - lk > 0.3) pl.yaw += dy * (1 - Math.exp(-dt * 1.6));
-      } else ring2.style.opacity = 0;
+        pl.yaw += dy * (1 - Math.exp(-dt * 1.2));
+      }
       dz = lid.lid > 0.7 && !L4.on ? dz + dt : 0;
       if (dz > 1.1) play.hint = eh;
-      else if (on || o2.free && see) {
-        play.hint = h2;
-      } else if (play.hint === h2 || play.hint === eh) play.hint = null;
-      if (see && !on && L4.dark > 0.8 && !F3._gz) {
-        look += dt;
+      else if (see) play.hint = h2;
+      else if (play.hint === h2 || play.hint === eh) play.hint = null;
+      h2.pulse = hold3 > 2.5;
+      if (see && !on && L4.dark > 0.5 && !F3._gz) {
         seek += dt;
-        if (seek > (o2.help || 5) + 1 && !G6.mk) {
-          G6.at = p2;
-          G6.mk = 1;
-        }
-        if (look > (o2.help || 5) && ctx2.time - lk > 1.2 || look > 9) {
-          look = 0;
-          F3.gaze([p2[0], p2[1], p2[2]], 1);
-          F3.wait(1.3).then(() => F3.gaze(null));
+        if (seek > help && ctx2.time - lk > 0.8 || seek > help + 6) {
+          n9++;
+          seek = Math.max(0, help - 5);
+          if (n9 >= 3) {
+            G6.at = p2;
+            G6.mk = 1;
+          }
+          F3.gaze([p2[0], p2[1], p2[2]], 0.45 + 0.25 * n9);
+          F3.wait(1.5).then(() => F3.gaze(null));
         }
       }
       if (o2.stop?.(t2)) return true;
-      if (play.hint === h2 && ctx2.input.pressed("use")) {
-        if (L4.near) {
-          return "light";
+      if (play.hint === h2 && (I3.touch ? I3.tap("use") : I3.tap("use", "fire"))) {
+        I3.eat("use", "fire");
+        if (L4.near) return got = "light";
+        if (on) return got = "him";
+        if (ctx2.time - miss > 1.4) {
+          miss = ctx2.time;
+          mn++;
+          seek += 1.2;
+          cue(F3, mn % 2 ? "\u90A3\u513F\u6CA1\u6709\u4EBA\u3002" : "\u4ED6\u987A\u7740\u770B\u4E86\u770B\u3002\u90A3\u513F\u6CA1\u6709\u4EBA\u3002", mn % 2 ? "Nobody there." : "He looks where you mean. Nobody there.", null, { always: true, plain: true, t: 1.5 });
         }
-        return on;
       }
     });
+    void r4;
     if (play.hint === h2 || play.hint === eh) play.hint = null;
-    ring2.style.opacity = 0;
+    if (got === "him") {
+      ring2.style.opacity = 1;
+      F3.wait(0.7).then(() => {
+        ring2.style.opacity = 0;
+      });
+    } else ring2.style.opacity = 0;
     if (ctx2.flow.goal === G6) F3.goal(null);
     unZ?.();
     unZ = F3.every0((dt) => {
       squint(9, false, dt);
       return zf < 0.01;
     });
-    if (o2.stop?.(t2) && !on) return false;
-    if (L4.near && L4.z - zw() < 2.6) {
+    if (!got) return false;
+    if (got === "light") {
       await light();
       return spot(at4, o2);
     }
@@ -30299,7 +30564,7 @@ async function f4(F3) {
       return !L4.on && L4.dark > m5;
     }, 14);
   };
-  async function shoot(m5, p2) {
+  async function shoot(m5, p2, D9 = [0.7, 0.1, -0.5]) {
     const a5 = feng().actor;
     zh = ctx2.time + 3.4;
     F3.gaze([p2[0], p2[1] - 0.25, p2[2]], 2.2);
@@ -30312,7 +30577,22 @@ async function f4(F3) {
     F3.shake(0.9);
     await F3.wait(0.09);
     if (m5) {
-      m5.damage?.(999, new V8(-1, 0.1, 0.2), new V8(...p2), "feng");
+      m5.actor.root?.scale?.setScalar(1);
+      if (m5._log) {
+        const g5 = m5._log;
+        ctx2.scene.attach(g5);
+        m5._log = null;
+        const y0 = g5.position.y;
+        let v11 = 0;
+        F3.every0((dt) => {
+          v11 += dt * 6;
+          g5.position.y -= v11 * dt;
+          g5.rotation.x += dt * 0.5;
+          return g5.position.y < 0.14;
+        });
+        later(() => ctx2.scene.remove(g5));
+      }
+      m5.damage?.(999, new V8(...D9), new V8(...p2), "feng");
       F3.world.fx?.dust?.(new V8(p2[0], p2[1], p2[2]), { s1: 0.7, op: 0.35, life: 1.2 });
       hits++;
     }
@@ -30381,6 +30661,16 @@ async function f4(F3) {
       if (j2 >= 0) A4.all.splice(j2, 1);
     }
   };
+  const roofBox = (w8) => {
+    const g5 = w8?.cab, P3 = ctx2.physics;
+    if (!g5 || !P3?.RAPIER) return;
+    const R2 = P3.RAPIER, q9 = g5.getWorldQuaternion(new ctx2.THREE.Quaternion()), v11 = new V8();
+    for (const [c6, h2] of [[[-0.7, 0.875, 0], [1.4, 0.875, 1.05]], [[0.26, 1.875, -0.45], [0.46, 0.125, 0.55]]]) {
+      g5.localToWorld(v11.set(...c6));
+      const k3 = P3.world.createCollider(R2.ColliderDesc.cuboid(...h2).setTranslation(v11.x, v11.y, v11.z).setRotation({ x: q9.x, y: q9.y, z: q9.z, w: q9.w }).setCollisionGroups(P3.mask(P3.G.STATIC, P3.G.CHAR)));
+      later(() => P3.world.removeCollider(k3, false));
+    }
+  };
   const chest = (m5) => {
     const o2 = new V8();
     (m5.actor.head || m5.actor.root).getWorldPosition(o2);
@@ -30424,23 +30714,26 @@ async function f4(F3) {
     await F3.say("f4_feng2");
     F3.gaze(null);
     F3.obj("\u706F\u6765\u4E86\u5408\u773C\u3002\u7EA2\u7740\u522B\u7741,\u9ED1\u4E86\u518D\u7741\u3002", "Light comes, shut your eyes. Red, keep them shut. Black, open up.");
-    L4.hold = 4.2;
+    L4.hold = 3.6;
+    L4.v = 0.7;
     sweep();
+    L4.z = 53.5;
     let said = 0;
     await F3.until(() => {
       botEye();
-      if (!said && L4.z - zw() < 7.5) {
+      if (!said && L4.z - zw() < 7.4) {
         said = 1;
         cue(F3, "\u677E\u624B,\u5408\u773C\u3002", "Let go. Shut your eyes.", null, { always: true, plain: true, t: 2.4 });
       }
       return !L4.on;
     });
+    L4.v = 1;
     await F3.wait(0.5);
     if (blind) {
       await F3.wait(1.2);
       await F3.say("f4_feng3");
     }
-    L4.hold = 5;
+    L4.hold = 4;
   }
   if (F3.sec("\u4E00\u8D9F", () => {
     F3.fade(1, 0.01);
@@ -30449,20 +30742,23 @@ async function f4(F3) {
   })) {
     F3.step("\u4E00\u8D9F");
     F3.obj("\u9ED1\u7740\u7684\u65F6\u5019\u627E\u4EBA\u3002\u70DF\u56F1\u5DE6\u8FB9,\u706B\u5806\u8DDF\u524D\u3002", "Find him while it's dark. Left of the chimney, by the fire.");
-    const A4 = [-28.6, 0, 42.25], m5 = squad(1, A4, { yaw: PI6 / 2 })[0];
+    const A4 = [-28.6, 0, 42.9], m5 = squad(1, A4, { yaw: PI6 / 2 })[0];
+    big(m5, 1.55);
     m5.stance = "stand";
     log1(m5);
-    rim2(m5);
+    rim2(m5, { hot: 9, cool: 5 });
+    alive(m5);
     L4.gap = 11;
     cycle();
     L4.dark = Math.max(L4.dark, 0);
     const go = F3.every(() => {
-      const q9 = Math.sin(ctx2.time * 0.5) * 1.15;
-      m5.pos.set(A4[0] + q9 * 0.3, 0, A4[2] + q9);
+      const q9 = Math.sin(ctx2.time * 0.5) * 1.25;
+      m5.pos.set(A4[0] + q9 * 0.2, 0, A4[2] + q9);
       m5.yaw = m5.face = Math.cos(ctx2.time * 0.5) > 0 ? PI6 : 0;
     });
     await waitDark(0.4);
     await spot(() => chest(m5));
+    calm();
     go();
     m5._go = 1;
     await F3.say("f4_tao1a");
@@ -30472,11 +30768,14 @@ async function f4(F3) {
     await F3.wait(0.3);
     await F3.say("f4_feng5");
     await waitDark(0);
-    L4.gap = 9;
-    L4.hold = 4;
+    L4.gap = 10;
+    L4.hold = 3.4;
     await move(1);
     gone([m5]);
     C10.f4h1 = hits;
+  }
+  function big(m5, k3 = 1.18) {
+    m5.actor.root?.scale?.setScalar(k3);
   }
   function log1(m5) {
     const g5 = m5.actor.root, T6 = ctx2.THREE;
@@ -30510,15 +30809,18 @@ async function f4(F3) {
     cycle();
     await F3.wait(0.6);
     F3.obj("\u518D\u627E\u3002\u70DF\u56F1\u53F3\u8FB9,\u8FDC\u5904\u9ED1\u7684\u5730\u65B9,\u6709\u4E2A\u4EAE\u70B9\u3002", "Look again. Right of the chimney, far off in the dark, something small and bright.");
-    await spot(() => FP, { help: 4 });
+    await spot(() => FP, { help: 7, zh: "\u544A\u8BC9\u4ED6", en: "to tell him", lab: ["\u8BF4", "Tell"] });
     await F3.say("f4_tao4");
     await F3.wait(1);
     await F3.say("f4_feng10");
     await F3.wait(0.4);
     F3.obj("\u8FD1\u5904\u3002\u90A3\u5757\u94C1\u677F\u8FB9\u4E0A\u3002", "Closer in. By that iron plate.");
     const P3 = [[GUN[0] - 1.9, 0, GUN[2] + 2.35], [GUN[0] - 1.6, 0, GUN[2] - 1.45]], M5 = squad(2, P3[0], { pos: P3, yaw: -PI6 / 2, crouch: true });
+    M5.forEach((m5) => big(m5));
     rim2(M5[0]);
     M5[0].stance = "stand";
+    alive(M5[0]);
+    alive(M5[1], { smoke: false, ph: 1.7 });
     await F3.wait(0.3);
     let tgt = M5[0], oth = M5[1];
     const sw = F3.every(() => {
@@ -30528,12 +30830,13 @@ async function f4(F3) {
       });
     });
     {
-      const o2 = { help: 4, alts: () => [chest(M5[1])] };
+      const o2 = { alts: () => [chest(M5[1])] };
       await spot(() => chest(M5[0]), o2);
       if (o2.hit) {
         tgt = M5[1];
         oth = M5[0];
       }
+      calm();
     }
     await F3.say("f4_tao1d");
     await shoot(tgt, chest(tgt));
@@ -30571,20 +30874,11 @@ async function f4(F3) {
     }
     L4.dark = 0;
     cycle(false);
-    const between = async () => {
-      sweep();
-      await F3.until(() => {
-        botEye();
-        return !L4.on;
-      }, 14);
-      await F3.wait(0.6);
-    };
     const say = async (id, q9 = 0) => {
-      await F3.until(() => {
-        botEye();
-        return true;
-      });
       await F3.say(id);
+      await say.w(q9);
+    };
+    say.w = async (q9) => {
       const t0 = ctx2.time;
       await F3.until(() => {
         botEye();
@@ -30598,7 +30892,7 @@ async function f4(F3) {
     await say("f4_feng6", 1.6);
     await say("f4_feng7", 1);
     F3.gaze(null);
-    await between();
+    await say.w(1.2);
     if (C10.f3tell === "left") {
       await say("f4_feng8", 1.8);
     }
@@ -30606,6 +30900,7 @@ async function f4(F3) {
     await say("f4_feng9", 1.6);
     F3.step("\u62A5\u6570");
     const DN = [3, 0.6, 43];
+    F3.look("feng", [-3, FH2 - 0.9, WZ[2] - 1.2]);
     await F3.say("f4_he1", { pos: DN });
     await F3.wait(0.3);
     F3.gaze("feng", 2);
@@ -30620,6 +30915,7 @@ async function f4(F3) {
     await F3.say("f4_10", { pos: DN });
     await tap(F3, { zh: "\u62A5", en: "to answer", lab: ["\u62A5", "Answer"], stop: (t2) => t2 > 6 });
     await F3.say("f4_11");
+    F3.look("feng", null);
     await F3.wait(1);
     L4.gap = 8.5;
     cycle(false);
@@ -30630,13 +30926,19 @@ async function f4(F3) {
   })) {
     F3.step("\u4E09\u8D9F");
     later(() => F3.c3?.gun?.burn?.(1));
-    const w8 = W4(), D9 = w8?.DIG || [-26.5, 46.6], P3 = [D9[0] - 0.1, 2.62, D9[1] + 0.1], m5 = squad(1, P3, { yaw: PI6 / 2, looks: [1] })[0];
-    rim2(m5);
+    const w8 = W4();
+    w8?.digger?.(1, 1);
+    const D9 = w8?.DIG || [-26.5, 46.6], P3 = [D9[0] + 0.1, 2.93, D9[1] - 0.7], rv = new V8(), m5 = squad(1, P3, { yaw: PI6 / 2, looks: [1] })[0];
+    big(m5);
+    m5.actor.hold?.("none");
+    rim2(m5, { at: [0.5, 1.6, -1.8], hot: 30, cool: 9 });
+    alive(m5);
     const pin = F3.every(() => {
       if (m5.hp > 0) {
+        if (w8?.roof?.(rv, 0.28, 2.08, -0.66)) P3.splice(0, 3, rv.x, rv.y, rv.z);
         m5.pos.set(...P3);
         m5.prev.copy(m5.pos);
-        m5.yaw = m5.face = -PI6 / 2 + 0.4 * Math.sin(ctx2.time * 0.4);
+        m5.yaw = m5.face = -PI6 / 2 + 0.55 * Math.sin(ctx2.time * 0.7);
         m5.air = 0;
         m5.vy = 0;
       }
@@ -30650,7 +30952,7 @@ async function f4(F3) {
     await spot(() => chest(m5));
     await F3.say("f4_tao1e");
     await F3.wait(2.6);
-    await spot(() => chest(m5), { zh: "\u518D\u8BF4\u4E00\u56DE", en: "to say it again", lab: ["\u90A3\u513F", "There"] });
+    await spot(() => chest(m5), { zh: "\u518D\u6307\u4E00\u56DE", en: "to point again", lab: ["\u518D\u6307", "Again"] });
     await F3.say("f4_tao1e");
     cycle(false);
     await F3.until(() => {
@@ -30658,13 +30960,23 @@ async function f4(F3) {
       return !L4.on;
     });
     const br8 = audio.loop("f_breath4", { vol: 0.9, fade: 0.5, pos: headOf(F3, "feng").toArray() });
-    ramp(F3, 1.6, (k3) => {
+    ramp(F3, 1.3, (k3) => {
       S16.feng.sl = k3;
     });
-    await F3.wait(2.4);
-    F3.gaze("feng", 1.4);
     F3.look("feng", [-3, FH2 - 0.4, WZ[2]]);
-    await F3.wait(1.8);
+    {
+      const h2 = new V8();
+      let t2 = 0;
+      await F3.until((dt) => {
+        t2 += dt || 0;
+        botEye();
+        return t2 > 2.3 || t2 > 0.7 && ang(headOf(F3, "feng", h2, 0).toArray()) < 0.55;
+      });
+      if (t2 > 2.3) {
+        F3.gaze("feng", 1.6);
+        await F3.wait(0.7);
+      }
+    }
     await tap(F3, { zh: "\u6572\u9192\u4ED6", en: "to wake him", lab: ["\u6572", "Hit"], tick: botEye });
     {
       const h2 = headOf(F3, "feng").toArray();
@@ -30700,21 +31012,25 @@ async function f4(F3) {
     F3.gaze(null);
     L4.dark = 0;
     cycle();
-    await spot(() => chest(m5), { help: 3 });
+    await spot(() => chest(m5), { help: 5 });
+    calm();
     await F3.say("f4_tao1e");
+    roofBox(w8);
+    await shoot(m5, chest(m5), [-0.45, 0.12, -0.95]);
     pin();
-    await shoot(m5, chest(m5));
     F3.obj(null);
     dig?.stop?.(0.3);
     audio.play("f_digger_stop", { pos: [-26.5, 2, 46.6] });
     w8?.digger(0);
     cycle(false);
     C10.f4hit = hits;
-    await F3.wait(3.6);
+    await F3.wait(2.4);
     const sv = audio.loop("f_shovel", { pos: [-24, 1, 47], vol: 1.1, fade: 1.2 });
     later(() => sv?.stop?.(1));
     F3.gaze([-26, 1.2, 47], 1);
-    await F3.wait(3.8);
+    await F3.wait(0.9);
+    cue(F3, "\u673A\u5668\u505C\u4E86\u3002\u6C9F\u91CC\u6362\u4E86\u94C1\u9539,\u4E00\u9539\u4E00\u9539\u63A5\u7740\u94F2\u3002", "The digger has stopped. Down in the trench they go on with shovels.", null, { always: true, plain: true, t: 3 });
+    await F3.wait(3);
     F3.gaze(null);
     await F3.until(() => !L4.on);
     bEye = false;
@@ -30742,7 +31058,7 @@ async function f5(F3) {
   function warm2(k3) {
     if (k3 > 0 && !wq2) {
       const e9 = document.createElement("div");
-      e9.style.cssText = "position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:radial-gradient(120% 90% at 100% 100%,rgba(150,92,40,.42),rgba(90,52,24,.16) 34%,transparent 56%)";
+      e9.style.cssText = "position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:radial-gradient(120% 90% at 0% 100%,rgba(150,92,40,.42),rgba(90,52,24,.16) 34%,transparent 56%)";
       document.body.appendChild(e9);
       wq2 = e9;
       later(() => {
@@ -30790,7 +31106,7 @@ async function f5(F3) {
     await F3.wait(1.5);
     F3.gaze(null);
     await T6.hit("qin", "tao");
-    c5.desk.press(-1);
+    c5.desk.press(-3.2);
     audio.play("brick_whisper", { pos: FOOT, vol: 0.5 });
     await F3.wait(0.5);
     F3.gaze(FOOT, 2.6);
@@ -30855,8 +31171,18 @@ async function f5(F3) {
       tell(null);
       D9.dreamIn();
     };
-    let sc = 0;
+    let sc = 0, kn = 0;
     await F3.until((dt) => {
+      if (!kn && !shut && lid.lid < 0.6 && ctx2.input.tap("use", "fire")) {
+        kn = 1;
+        ctx2.input.eat("use", "fire");
+        T6.strike("luo").then(() => {
+          if (shut) return;
+          T6.man.luo = 1;
+          to(F3, T6.S.luo, "nod", 0.95, 1.1);
+          cue(F3, "\u6572\u7740\u4E86\u3002\u4ED6\u6CA1\u9192\u3002", "You hit him. He does not wake.", null, { always: true, plain: true, t: 2.2 });
+        });
+      }
       sc = lid.closed ? sc + (dt || 0) : 0;
       if (!shut && sc > 0.9) lid.onShut?.();
       return shut;
@@ -30974,8 +31300,8 @@ async function f5(F3) {
         await F3.say("f5_he3");
         F3.gaze(null);
         await rest2(done, 0);
-      } else await rest2(done, n9);
-      await count2(n9);
+      } else if (await rest2(done, n9) === 0) await F3.wait(0.8);
+      await (n9 > 1 ? pile() : count2(n9));
     }
     C10.f5n = n9 - 1;
     offE?.();
@@ -31033,9 +31359,46 @@ async function f5(F3) {
       F3.wait(2.5).then(() => to(F3, T6.S.gu, "sh", 0, 0.8));
     }
   }
+  async function pile() {
+    D9.dust(2.4);
+    for (const w8 of [...GUEST, "luo", "feng", "qin"]) {
+      T6.S[w8].work = 0;
+      T6.S[w8].write = 0;
+      F3.look(w8, pl.eyePos(new V8()).toArray());
+      to(F3, T6.S[w8], "up", 0.3, 1.6);
+    }
+    await ctx2.audio.say("he", "f5_he1", { pos: headOf(F3, "he").toArray() });
+    await F3.wait(0.25);
+    let g5 = 0.5;
+    for (let i2 = 1; i2 <= 10; i2++) {
+      F3.say("f5_" + i2);
+      if (i2 === 6) D9.dust(1.4);
+      await F3.wait(g5);
+      g5 = Math.max(0.13, g5 * 0.8);
+    }
+    for (let i2 = 1; i2 <= 10; i2++) {
+      F3.say("f5_" + i2, { vol: 0.55 });
+      await F3.wait(0.07);
+    }
+    await F3.wait(0.55);
+  }
   async function rest2(done, n9) {
     let t2 = 0;
-    const max2 = n9 ? 32 : 50;
+    D9.back = () => {
+      if (!D9.p0) return;
+      const p2 = D9.p0;
+      D9.p0 = null;
+      D9.rock = 0;
+      F3.gaze(null);
+      pl.eyeSet = 1.18;
+      F3.slide(p2, 1.1);
+      D9.pl?.();
+      D9.pl = null;
+      to(F3, T6.S.luo, "lean", 0, 1);
+      T6.hands();
+    };
+    const max2 = n9 ? 20 : 50;
+    if (n9 && ![..."ding shi lu1 heyao gu cai he".split(" ")].some((w8) => !done.has("j_" + w8))) return 0;
     F3.step("\u5750\u4E00\u4F1A\u513F");
     const chis = F3.every((dt) => {
       t2 += dt;
@@ -31046,10 +31409,26 @@ async function f5(F3) {
       T6.man.he = 2;
       to(F3, T6.S.he, "nod", 1, 6).then(() => to(F3, T6.S.he, "flop", 0.8, 2));
     }
+    const peek = (w8, blk, far2, eye = 1.24) => {
+      const p0 = [pl.pos.x, 0, pl.pos.z], q9 = play.ai.pals[w8].pos, dx = q9.x - p0[0], dz = q9.z - p0[2], l2 = Math.hypot(dx, dz) || 1;
+      D9.p0 = p0;
+      F3.slide([p0[0] + dx / l2 * 0.12, 0, p0[2] + dz / l2 * 0.12], 1);
+      pl.eyeSet = eye;
+      to(F3, T6.S[blk], "far", far2, 0.8);
+    };
     const JOB = {
       ding: { low: 0.34, zh: "\u5E2E\u8001\u4E01\u6276\u4F4F\u9505", en: "to hold Ding's pot", lab: ["\u6276\u9505", "Hold"], async pre() {
         D9.rock = 1;
         let q9 = 0;
+        {
+          const p0 = [pl.pos.x, 0, pl.pos.z], d6 = play.ai.pals.ding.pos, dx = d6.x - p0[0], dz = d6.z - p0[2], l2 = Math.hypot(dx, dz) || 1;
+          D9.p0 = p0;
+          T6.hands(false);
+          F3.slide([p0[0] + dx / l2 * 0.42 - 0.16, 0, p0[2] + dz / l2 * 0.42], 1.1);
+          pl.eyeSet = 1.42;
+          D9.pl = F3.lights([{ p: [p0[0] + dx / l2 * (l2 - 0.75), 1.32, p0[2] + dz / l2 * (l2 - 0.75)], c: [1, 0.72, 0.4], i: 5.5, r: 1.7 }]);
+          to(F3, T6.S.luo, "lean", -0.25, 0.8);
+        }
         F3.every0((dt) => {
           if ((q9 -= dt) < 0) {
             q9 = 0.42 + F3.rng() * 0.2;
@@ -31063,8 +31442,11 @@ async function f5(F3) {
         T6.S.ding.work = 1;
         await F3.say("f5_ding1");
         audio.play("f_lid_kid", { pos: headOf(F3, "ding").toArray(), vol: 0.2 });
+        await F3.wait(1.1);
+        D9.back?.();
       } },
-      shi: { low: 0.3, zh: "\u628A\u8349\u7EF3\u9012\u7ED9\u77F3\u6709\u6839", en: "to pass Shi the straw", lab: ["\u9012\u8349\u7EF3", "Pass"], async pre() {
+      shi: { low: 0.22, zh: "\u628A\u8349\u7EF3\u9012\u7ED9\u77F3\u6709\u6839", en: "to pass Shi the straw", lab: ["\u9012\u8349\u7EF3", "Pass"], async pre() {
+        peek("shi", "luo", 0.32);
         T6.hands(false);
         play.v2.set("straw", { k: 0 });
         audio.play("f_blanket", { vol: 0.25 });
@@ -31076,17 +31458,33 @@ async function f5(F3) {
         play.v2.set("none");
         await F3.wait(0.5);
         T6.hands();
+        T6.hands(false);
         await F3.say("f5_shi1");
         await F3.wait(0.5);
         await F3.say("f5_tao1");
         await F3.wait(0.8);
         await F3.say("f5_shi2");
         await F3.wait(1.6);
+        D9.back();
+        to(F3, T6.S.luo, "far", 0, 1);
       } },
       lu1: { zh: "\u6324\u8FDB\u53BB", en: "to squeeze in", lab: ["\u6324", "Squeeze"], async f() {
+        const p0 = [pl.pos.x, 0, pl.pos.z], q9 = play.ai.pals.lu1.pos, dx = q9.x - p0[0], dz = q9.z - p0[2], l2 = Math.hypot(dx, dz) || 1, m5 = Math.min(0.17, l2 * 0.4);
+        to(F3, T6.S.qin, "far", 0.34, 0.6);
+        audio.play("cloth_rustle", { pos: [p0[0], 0.5, p0[2]], vol: 0.7 });
+        F3.slide([p0[0] + dx / l2 * m5, 0, p0[2] + dz / l2 * m5], 0.9);
+        pl.eyeSet = 1.09;
+        await F3.wait(0.55);
         audio.play("f_blanket", { pos: headOf(F3, "lu1").toArray() });
-        warm2(0.9);
+        warm2(1);
+        F3.shake(0.25);
         await say("f5_lu1a", 0.35, "f5_lu2a", 0.2, "f5_lu1b");
+        await F3.wait(0.8);
+        F3.gaze(null);
+        pl.eyeSet = 1.18;
+        F3.slide(p0, 1.2);
+        to(F3, T6.S.qin, "far", 0, 1.2);
+        await F3.wait(0.6);
       } },
       heyao: { zh: "\u63A5\u6A58\u5B50", en: "to take the orange", lab: ["\u63A5", "Take"], async pre() {
         T6.S.heyao.to = pl.eyePos(new V8()).toArray();
@@ -31119,7 +31517,19 @@ async function f5(F3) {
         F3.gaze(null);
       } },
       cai: { async f() {
-        await say("f5_luo9", 0.3, "f5_cai2", 0.6, "f5_cai1", 0.2, C10.sleep === "2sack" || C10.sleep === "2" ? "f5_luo4b" : "f5_luo4a");
+        F3.gaze("luo", 2.4);
+        await F3.say("f5_luo9");
+        await F3.wait(0.15);
+        peek("cai", "qin", 0.34);
+        F3.gaze("cai", 2.4);
+        await F3.say("f5_cai2");
+        await F3.wait(0.6);
+        await F3.say("f5_cai1");
+        D9.back();
+        to(F3, T6.S.qin, "far", 0, 1);
+        F3.gaze("luo", 2.4);
+        await F3.wait(0.2);
+        await F3.say(C10.sleep === "2sack" || C10.sleep === "2" ? "f5_luo4b" : "f5_luo4a");
       } },
       he: { async f() {
         F3.look("ding", headOf(F3, "he").toArray());
@@ -31152,7 +31562,7 @@ async function f5(F3) {
           w8 = g5;
           return true;
         }
-        return t2 >= max2 || idle > 12;
+        return t2 >= max2 || idle > (done.size > 3 ? 3.4 : 5);
       });
       if (!w8) {
         if (t2 >= max2) break;
@@ -31172,9 +31582,11 @@ async function f5(F3) {
         const q9 = await tap(F3, { zh: j2.zh, en: j2.en, lab: j2.lab, stop: (q10) => q10 > 9 || q10 > 1.2 && T6.facing([w8], 0.75) !== w8 });
         if (q9 < 0) {
           F3.gaze(null);
+          if (w8 === "ding") D9.back();
           if (w8 === "shi") {
             play.v2.set("none");
-            T6.hands();
+            D9.back();
+            to(F3, T6.S.luo, "far", 0, 1);
           }
           if (w8 === "heyao") to(F3, T6.S.heyao, "k", 0, 1);
           if (w8 !== "gu") {
@@ -31296,7 +31708,10 @@ async function f5(F3) {
     T6.man.qin = 0;
     F3.look("he", [0, 1.2, 40]);
     audio.play("f_chisel_real", { pos: [0.4, 1, 40] });
-    await F3.wait(1.7);
+    F3.gaze("he", 2.2);
+    cue(F3, "\u73ED\u957F\u6B6A\u7740\u5934\u542C\u5899\u3002\u51FF\u5B50\u8FD8\u5728\u51FF\u3002", "The sergeant tilts his head at the wall. The chisel is still going.", null, { always: true, plain: true, t: 2.8 });
+    await F3.wait(2.6);
+    F3.gaze(null);
     F3.look("he", null);
     T6.sleepy = 0.4;
     F3.look("luo", [13.2, 0.9, 46.5]);
@@ -31353,11 +31768,16 @@ async function f5(F3) {
     audio.play("rock_break", { pos: headOf(F3, "he").toArray(), vol: 0.5 });
     await F3.wait(0.5);
     audio.play("cloth_rustle", { pos: [14.6, 0.6, 43], vol: 0.8 });
-    F3.gaze([LAMP4[0], LAMP4[1] + 0.1, LAMP4[2]], 1.8);
+    ["he", "feng", "luo", "qin"].forEach((w8, i2) => F3.wait(0.15 + i2 * 0.38).then(() => {
+      T6.man[w8] = 1;
+      act(F3, w8, "none");
+      audio.play("cloth_rustle", { pos: headOf(F3, w8).toArray(), vol: 0.45 });
+    }));
+    F3.gaze([LAMP4[0], LAMP4[1] + 0.25, LAMP4[2]], 1.8);
     await ramp(F3, 1.3, (k3) => {
       pl.eyeSet = 1.18 + 0.42 * k3;
     });
-    await F3.wait(0.4);
+    await F3.wait(0.7);
     for (let i2 = 0; i2 < 4; i2++) {
       audio.play("f_pillar", { pos: [[8, 1.2, 45], [16, 1.2, 36], [24, 1.2, 45], [8, 1.2, 36]][i2], vol: 0.9 });
       await F3.wait(0.62);
@@ -31371,7 +31791,7 @@ async function f5(F3) {
 var FH3 = 4.4;
 var PT = [[12.6, 44.7], [11.2, 43.6], [9.6, 42.4], [8.2, 41], [7, 39.4], [5.9, 37.6], [4.9, 35.4], [4.2, 33.4], [3.9, 31], [3.7, 28.5]];
 var UP2 = [3.7, 0, 27.6];
-var P02 = { he: [13, 40.9, 150], luo: [15.6, 41, 190], feng: [16.6, 42.1, 220] };
+var P02 = { he: [14.75, 45.15, 7], luo: [16.02, 43.4, 56], feng: [13.72, 45.3, -13] };
 async function f6(F3) {
   const { ctx: ctx2, pl, play, ui, audio, M: M5 } = F3, lid = ctx2.lid, C10 = F3.choice, N2 = M5.e_nw;
   let c5 = null, R2 = null;
@@ -31406,7 +31826,7 @@ async function f6(F3) {
     down(0);
     const ME4 = [SEATS.tao[0] - 0.2, 0, SEATS.tao[1] + 0.25, 180];
     for (const w8 in P02) {
-      const [x2, z2, a5] = P02[w8], f9 = F3.pal(w8, [x2 + (x2 - 14.4) * 1.5, 0, z2 - 3.6, a5]);
+      const [x2, z2, a5] = P02[w8], f9 = F3.pal(w8, w8 === "luo" ? [x2 + 2.3, 0, z2 - 1.2, a5] : [x2 + (x2 - 14.4) * 0.6, 0, z2 + 2.5, a5]);
       f9.actor.hold("none");
       f9.actor.helmet(true);
     }
@@ -31430,15 +31850,19 @@ async function f6(F3) {
     for (const w8 in P02) F3.go(w8, [P02[w8][0], 0, P02[w8][1], P02[w8][2]], { sp: 1.15 });
     await F3.wait(2.4);
     F3.gaze("he", 1.9);
-    await F3.say("f6_he1");
-    for (const w8 in P02) F3.keep(w8);
-    F3.gaze(null);
-    R2 = rev(F3);
-    F3.obj("\u5012\u7740\u62A5:\u4F60\u8D77\u5934\u3002", "Count off backwards. You start.");
-    await R2.wait();
+    {
+      const w02 = F3.say("f6_he1");
+      for (const w8 in P02) F3.keep(w8);
+      await F3.wait(0.8);
+      R2 = rev(F3);
+      F3.obj("\u5012\u7740\u62A5:\u4F60\u8D77\u5934\u3002", "Count off backwards. You start.");
+      await R2.wait();
+      await w02;
+    }
     R2.set(0);
     F3.obj(null);
     await F3.say("f5_11b");
+    F3.gaze(null);
     const B6 = [SEATS.qin[0] * 0.6 + LAMP4[0] * 0.4, 0.82, SEATS.qin[1] * 0.6 + LAMP4[2] * 0.4];
     await F3.wait(2.6);
     F3.gaze(B6, 1.5);
@@ -31478,25 +31902,88 @@ async function f6(F3) {
       c5.hand.set([g5.x, g5.y, g5.z], F3.lampK ?? 0.85, [g5.x - s2 * 1.2, 0, g5.z - q9 * 1.2]);
     });
     F3.lampK = 0.85;
+    F3.gaze([PT[2][0], 0.35, PT[2][1]], 2.6);
+    await F3.wait(1.3);
     F3.gaze(null);
     pl.eyeSet = null;
     pl.onLook = null;
     pl.locked = pl.frozen = false;
     F3.obj("\u5730\u4E0A\u6709\u4E00\u4E32\u6E7F\u811A\u5370\u3002\u8DDF\u8FC7\u53BB\u3002", "Wet footprints. Follow them.");
     lid.nap = true;
-    fence(F3, (p2) => {
-      let b8 = null, bd = 1e9;
+    const near3 = (p2) => {
+      let b8 = [1e9, 0, 0, 0, 0];
       for (let i3 = 0; i3 < PT.length - 1; i3++) {
         const [ax2, az] = PT[i3], [bx, bz] = PT[i3 + 1], dx = bx - ax2, dz = bz - az, t2 = cl2(((p2.x - ax2) * dx + (p2.z - az) * dz) / (dx * dx + dz * dz)), x2 = ax2 + dx * t2, z2 = az + dz * t2, d6 = Math.hypot(p2.x - x2, p2.z - z2);
-        if (d6 < bd) {
-          bd = d6;
-          b8 = [x2, z2];
-        }
+        if (d6 < b8[0]) b8 = [d6, i3, t2, x2, z2];
       }
-      if (bd <= 2.4) return [p2.x, p2.z];
-      const k3 = 2.4 / bd;
-      return [b8[0] + (p2.x - b8[0]) * k3, b8[1] + (p2.z - b8[1]) * k3];
+      return b8;
+    };
+    const along = (p2, L4) => {
+      let [, i3, t2] = near3(p2);
+      for (; i3 < PT.length - 1; i3++, t2 = 0) {
+        const l2 = Math.hypot(PT[i3 + 1][0] - PT[i3][0], PT[i3 + 1][1] - PT[i3][1]), rest2 = l2 * (1 - t2);
+        if (rest2 >= L4) {
+          t2 += L4 / l2;
+          return [PT[i3][0] + (PT[i3 + 1][0] - PT[i3][0]) * t2, PT[i3][1] + (PT[i3 + 1][1] - PT[i3][1]) * t2];
+        }
+        L4 -= rest2;
+      }
+      return [...PT.at(-1)];
+    };
+    fence(F3, (p2) => {
+      const [d6, , , x2, z2] = near3(p2);
+      if (d6 <= 2.4) return [p2.x, p2.z];
+      const k3 = 2.4 / d6;
+      return [x2 + (p2.x - x2) * k3, z2 + (p2.z - z2) * k3];
     });
+    let hopOff = null;
+    {
+      let st = 0, hop = null;
+      const q9 = pl.pos.clone();
+      hopOff = F3.every((dt) => {
+        if (hop) {
+          hop.t += dt;
+          const k3 = ss2(hop.t / hop.T);
+          pl.drive = { x: hop.a[0] + (hop.b[0] - hop.a[0]) * k3, y: pl.pos.y, z: hop.a[1] + (hop.b[1] - hop.a[1]) * k3 };
+          pl.eyeSet = 1.56 + 0.09 * Math.sin(PI6 * k3);
+          if (hop.t >= hop.T) {
+            hop = null;
+            pl.drive = null;
+            pl.eyeSet = null;
+            st = 0;
+          }
+          q9.copy(pl.pos);
+          return;
+        }
+        const [mx4, my] = ctx2.input.move(), v11 = Math.hypot(pl.pos.x - q9.x, pl.pos.z - q9.z) / Math.max(dt, 1e-3);
+        q9.copy(pl.pos);
+        if (pl.locked || Math.hypot(mx4, my) < 0.35) {
+          st = 0;
+          return;
+        }
+        const s2 = Math.sin(pl.yaw), c6 = Math.cos(pl.yaw), wx = mx4 * c6 - my * s2, wz = -mx4 * s2 - my * c6, T6 = along(pl.pos, 1.1), tx = T6[0] - pl.pos.x, tz = T6[1] - pl.pos.z, l2 = Math.hypot(tx, tz) || 1, dot3 = (wx * tx + wz * tz) / l2;
+        st = v11 < 0.45 && dot3 > -0.2 ? st + dt : Math.max(0, st - dt * 2);
+        if (st > 0.45 && l2 > 0.15) {
+          hop = { t: 0, T: Math.max(0.5, l2 / 2.2), a: [pl.pos.x, pl.pos.z], b: T6 };
+          audio.play("step_brick", { pos: [T6[0], 0.1, T6[1]], vol: 0.6 });
+        }
+      });
+      later(() => {
+        pl.drive = null;
+      });
+    }
+    {
+      let yl = pl.yaw, tl = -9;
+      F3.every((dt) => {
+        if (Math.abs(Math.atan2(Math.sin(pl.yaw - yl), Math.cos(pl.yaw - yl))) > 4e-3) tl = ctx2.time;
+        const [, my] = ctx2.input.move();
+        if (my > 0.35 && !pl.locked && !F3._gz && ctx2.time - tl > 0.12) {
+          const T6 = along(pl.pos, 2.4), e9 = Math.atan2(-(T6[0] - pl.pos.x), -(T6[1] - pl.pos.z)) - pl.yaw, d6 = Math.atan2(Math.sin(e9), Math.cos(e9));
+          if (Math.abs(d6) > 0.1) pl.yaw += Math.sign(d6) * Math.min(Math.abs(d6) - 0.08, dt * 1.5);
+        }
+        yl = pl.yaw;
+      });
+    }
     let ev2 = 0, tm = 0;
     F3.every((dt) => {
       tm += dt;
@@ -31505,37 +31992,36 @@ async function f6(F3) {
         tm = 0;
         audio.play("f_match", { pos: [4.5, 9.4, 30], vol: 1.6 });
         if (!F3._gz) {
-          F3.gaze([4.4, 8.6, 30], 1.5);
-          F3.wait(1.7).then(() => F3.gaze(null));
+          const y0 = pl.yaw, p0 = pl.pitch;
+          F3.gaze([4.4, 7.6, 30], 1.5);
+          F3.wait(1.5).then(() => {
+            F3.gaze(null);
+            let k3 = 0;
+            const y1 = pl.yaw, p1 = pl.pitch;
+            F3.every0((dt2) => {
+              k3 = Math.min(1, k3 + dt2 / 0.7);
+              const e9 = ss2(k3);
+              pl.yaw = y1 + Math.atan2(Math.sin(y0 - y1), Math.cos(y0 - y1)) * e9;
+              pl.pitch = p1 + (Math.min(p0, -0.12) - p1) * e9;
+              return k3 >= 1;
+            });
+          });
         }
         const off = F3.lights([{ p: [4.4, 8.4, 30.4], c: [1, 0.36, 0.12], i: 46, r: 7.5, fk: 1 }]);
         F3.wait(1.7).then(off);
       }
-      if (ev2 === 1 && tm > 10) {
+      if (ev2 === 1 && tm > 6) {
         ev2 = 2;
         shell([4.6, 9, 30]);
       }
     });
     const ahead = (p2) => {
-      let b8 = [1e9, 0, 0];
-      for (let i4 = 0; i4 < PT.length - 1; i4++) {
-        const [ax2, az] = PT[i4], [bx, bz] = PT[i4 + 1], dx = bx - ax2, dz = bz - az, t3 = cl2(((p2.x - ax2) * dx + (p2.z - az) * dz) / (dx * dx + dz * dz)), d6 = Math.hypot(p2.x - ax2 - dx * t3, p2.z - az - dz * t3);
-        if (d6 < b8[0]) b8 = [d6, i4, t3];
-      }
-      let [, i3, t2] = b8, L4 = 3.2;
-      for (; i3 < PT.length - 1; i3++, t2 = 0) {
-        const l2 = Math.hypot(PT[i3 + 1][0] - PT[i3][0], PT[i3 + 1][1] - PT[i3][1]), rest2 = l2 * (1 - t2);
-        if (rest2 >= L4) {
-          t2 += L4 / l2;
-          break;
-        }
-        L4 -= rest2;
-      }
-      if (i3 >= PT.length - 1) return [PT.at(-1)[0], 0.45, PT.at(-1)[1]];
-      return [PT[i3][0] + (PT[i3 + 1][0] - PT[i3][0]) * t2, 0.45, PT[i3][1] + (PT[i3 + 1][1] - PT[i3][1]) * t2];
+      const q9 = along(p2, 3.2);
+      const y2 = q9[1] < 33.2 ? 0.28 + (FH3 - 0.4) * Math.min(1, (33.2 - q9[1]) / 9.2) : 0.12;
+      return [q9[0], y2, q9[1]];
     };
     let i2 = 0;
-    const G6 = { mk: 1, direct: true, mark: ahead, at: [UP2[0], 0, UP2[2]], bot: (dt, b8) => {
+    const G6 = { mk: 1, bare: true, direct: true, mark: ahead, at: [UP2[0], 0, UP2[2]], bot: (dt, b8) => {
       ctx2.input.set("eye", true, "bot");
       while (i2 < PT.length - 1 && Math.hypot(pl.pos.x - PT[i2][0], pl.pos.z - PT[i2][1]) < 1) i2++;
       const [x2, z2] = PT[i2], dx = x2 - pl.pos.x, dz = z2 - pl.pos.z, l2 = Math.hypot(dx, dz) || 1, s2 = Math.sin(pl.yaw), q9 = Math.cos(pl.yaw);
@@ -31549,16 +32035,18 @@ async function f6(F3) {
       if (!ev2) {
         await F3.until(() => ev2 > 0);
       }
-      await F3.until(() => ev2 > 1, 11);
-      await F3.wait(2.2);
+      await F3.until(() => ev2 > 1, 7);
+      await F3.wait(1.5);
     }
     F3.goal(null);
     ctx2.input.set("eye", false, "bot");
     F3.obj("\u811A\u5370\u4E0A\u4E86\u697C\u677F\u3002", "The prints go up the slab.");
     await tap(F3, { zh: "\u4E0A\u53BB", en: "to go up", lab: ["\u4E0A\u53BB", "Up"], any: true });
     F3.obj(null);
+    hopOff?.();
+    pl.drive = null;
     pl.locked = pl.frozen = true;
-    F3.slide([UP2[0], 0, 26.6], 1.2);
+    F3.slide([UP2[0], 0, 26.6], 0.9);
     for (let k3 = 0; k3 < 3; k3++) F3.wait(k3 * 0.4).then(() => audio.play("step_brick", { pos: [UP2[0], 0.3, 27], vol: 0.6 }));
     F3.hush = true;
     await shutEnd(F3, 0.7);
@@ -31588,7 +32076,8 @@ async function f6(F3) {
     for (const w8 of ["he", "luo", "feng"]) play.ai.drop?.(w8);
     const q9 = F3.pal("qin", QP);
     q9.actor.hold("none");
-    q9.actor.helmet(true);
+    q9.actor.crop6 = true;
+    q9.actor.helmet(false);
     F3.keep("qin");
     act(F3, "qin", "e_sit_nw", TAP());
     F3.look("qin", far2());
@@ -31600,6 +32089,7 @@ async function f6(F3) {
     lid.py = 0.75;
     let pi = 0, pt = 1.2, ks = 0;
     Q11.on = true;
+    Q11.still = false;
     later(F3.every((dt) => {
       Q11.k += ((Q11.on === true ? ks : 0) - Q11.k) * (1 - Math.exp(-dt * 26));
       if ((pt -= dt) < 0) {
@@ -31608,7 +32098,7 @@ async function f6(F3) {
         ks = p2[1];
         if (Q11.on === true) {
           n9?.lamp(ks);
-          if (ks) finger(F3, sill(), (Q11.hand ? 1 : 0.35) * (pi % 6 === 5 ? 0.35 : 0.55));
+          if (ks && !Q11.still) finger(F3, sill(), (Q11.hand ? 1 : 0.35) * (pi % 6 === 5 ? 0.35 : 0.55));
           Q11.n = (Q11.n || 0) + (pi % 6 === 0 ? 1 : 0);
         }
       }
@@ -31630,8 +32120,13 @@ async function f6(F3) {
     lid.force = null;
     lid.openT = 0;
     F3.gaze("qin", 1.6);
-    await F3.wait(1.8);
-    await F3.say("f6_qin1");
+    await F3.wait(1.6);
+    {
+      const w02 = F3.say("f6_qin1");
+      await F3.wait(1.1);
+      F3.gaze(null);
+      await w02;
+    }
     F3.gaze(far2(), 1.3);
     await F3.wait(1.7);
     F3.gaze(null);
@@ -31662,14 +32157,19 @@ async function f6(F3) {
     await F3.wait(0.9);
     F3.zoom(0.8, 2);
     F3.gaze("qin", 1.4);
-    await F3.say("f6_qin3");
+    {
+      const w02 = F3.say("f6_qin3");
+      await F3.wait(1.8);
+      F3.gaze(null);
+      await w02;
+    }
     await F3.wait(0.8);
     Q11.hand = 1;
     F3.gaze(sill(), 1.5);
     F3.zoom(0.62, 1.6);
     {
       const n0 = Q11.n || 0;
-      await F3.until(() => (Q11.n || 0) > n0, 7);
+      await F3.until(() => (Q11.n || 0) > n0, 3.6);
     }
     await F3.say("f6_tao4");
     await F3.wait(0.5);
@@ -31697,10 +32197,11 @@ async function f6(F3) {
     F3.gaze(far2(), 1.1);
     {
       const n0 = Q11.n || 0;
-      await F3.until(() => (Q11.n || 0) > n0, 7);
+      await F3.until(() => (Q11.n || 0) > n0, 3.6);
     }
     F3.gaze(O6()?.capPos?.toArray?.() || [N2[0] + 0.6, FH3 + 0.85, N2[2] + 0.65], 1.3);
     F3.look("qin", "tao");
+    Q11.still = true;
     act(F3, "qin", "e_sit_nw", { ...TAP(), tap: null, cap: 1, at: [N2[0] - 0.78, FH3 + 0.868, N2[2] - 0.49] });
     await F3.say("f6_qin7");
     await F3.wait(0.3);
@@ -31711,6 +32212,7 @@ async function f6(F3) {
     ctx2.save.put?.({ choice: C10 });
     F3.look("qin", far2());
     if (r4 !== 0) {
+      Q11.still = false;
       act(F3, "qin", "e_sit_nw", TAP());
       if (r4 < 0) {
         audio.play("helmet_set", { pos: sill() });
@@ -31750,9 +32252,11 @@ async function f6(F3) {
     const n9 = O6();
     for (let tr = 0; ; tr++) {
       await F3.wait(tr ? 1.2 : 0.3);
+      await F3.until(() => lid.lid < 0.2, 3);
+      lid.gapS = 9;
       audio.play("helmet_lift", { pos: sill() });
       n9?.cap(0);
-      await F3.wait(0.75);
+      await F3.wait(1);
       n9?.cap(1);
       audio.play("helmet_set", { pos: sill() });
       F3.gaze(far2(), 1.6);
@@ -31809,10 +32313,12 @@ async function f6(F3) {
       F3.pal("qin", [N2[0] + 2.6, FH3, N2[2] + 4.6, 200]);
       F3.keep("qin");
       act(F3, "qin", "sit_tired");
-      F3.gaze([N2[0] + 2.4, FH3 + 0.8, N2[2] + 4.4], 7);
-      F3.slide([N2[0] + 1.4, FH3, N2[2] + 5.6], 0.55);
+      F3.fade(0.92, 0.1);
+      F3.slide([N2[0] + 3.25, FH3, N2[2] + 6.35], 0.55);
+      F3.gaze([N2[0] + 2.6, FH3 + 0.8, N2[2] + 4.5], 9);
       pl.eyeSet = 1;
       await F3.wait(0.75);
+      F3.fade(0, 0.16);
       Q11.on = false;
       audio.play("boom", { pos: [N2[0], FH3 + 1.5, N2[2] - 1], vol: 1.4 });
       audio.play("debris", { pos: [N2[0], FH3 + 2, N2[2]] });
@@ -31826,8 +32332,10 @@ async function f6(F3) {
       break;
     }
     C10.deaf = true;
-    F3.lights([{ p: [N2[0] + 1.2, FH3 + 1.5, N2[2] + 3.4], c: [1, 0.52, 0.24], i: 9, r: 4 }]);
-    await F3.wait(3.2);
+    F3.lights([{ p: [N2[0] + 1.3, FH3 + 1.5, N2[2] + 3.6], c: [1, 0.52, 0.24], i: 26, r: 5, fk: 0.5 }, { p: [N2[0] + 3.9, FH3 + 1.15, N2[2] + 5.6], c: [1, 0.66, 0.38], i: 20, r: 4.2 }]);
+    F3.gaze([N2[0] + 2.6, FH3 + 0.8, N2[2] + 4.5], 2);
+    F3.look("qin", [N2[0] + 2.9, FH3 + 0.35, N2[2] + 5.6]);
+    await F3.wait(3);
     F3.ear(0.35, { blur: 0, desat: 0.1 });
     F3.gaze("qin", 1.3);
     F3.look("qin", "tao");
@@ -31885,7 +32393,7 @@ async function f7(F3) {
     Z4.on = true;
     Z4.t = 2;
     Z4.sag = 0;
-    F3.lights([{ p: [2.6, 1.9, HZ2 + 1.8], c: [0.52, 0.62, 1], i: 5.6, r: 4.8 }, { p: [4.2, 1.5, HZ2 - 1.4], c: [1, 0.56, 0.28], i: 4.6, r: 4.6 }]);
+    F3.lights([{ p: [2.6, 1.9, HZ2 + 1.8], c: [0.52, 0.62, 1], i: 7.5, r: 5.2 }, { p: [2.9, 1.7, HZ2 - 1.7], c: [1, 0.58, 0.3], i: 15, r: 4.8 }]);
     chalk = makeChalk(F3, { mode: "ear", seen: 0.1 });
     chalk.on = true;
     F3.every(() => chalk.draw());
@@ -31969,7 +32477,14 @@ async function f7(F3) {
       F3.go("qin", [P03.qin[0], 0, P03.qin[1], P03.qin[2]]).then(() => F3.keep("qin"));
       for (let k3 = 0; k3 < 4; k3++) F3.wait(k3 * 0.55).then(() => audio.play("step_brick", { pos: [6.5 - k3 * 0.7, 0.1, 33.4], vol: 0.7 }));
       F3.gaze("qin", 1.7);
+      cue(F3, "\u79E6\u671B\u6625\u4ECE\u697C\u4E0A\u4E0B\u6765\u4E86\u3002", "Qin has come down from upstairs.", null, { always: true, plain: true, t: 2.6 });
       await F3.wait(2.7);
+    } else {
+      F3.gaze("qin", 1.7);
+      F3.look("qin", "luo");
+      cue(F3, "\u79E6\u671B\u6625\u770B\u7740\u5927\u5BB6\u7684\u5634\u3002\u4ED6\u542C\u4E0D\u89C1\u3002", "Qin is watching their mouths. He can't hear.", null, { always: true, plain: true, t: 3.2 });
+      await F3.wait(3);
+      F3.look("qin", "he");
     }
     F3.gaze("luo", 1.6);
     await F3.say("f7_luo1");
@@ -32139,8 +32654,8 @@ async function f7(F3) {
   }
   async function answer() {
     F3.step("\u7A7A\u4E86");
-    const L4 = [{ zh: "\u51FA\u58F0", en: "Answer" }, { zh: "\u6572", en: "Hit" }];
-    let r4 = "no", pre = false, t2 = 0, tk = 0, was = false, bb = 0, held = 0, armed = false;
+    const L4 = [{ zh: "\u51FA\u58F0", en: "Answer" }, { zh: "\u6572\u9192\u4ED6", en: "Wake him" }];
+    let r4 = "no", t2 = 0, tk = 0, was = false, bb = 0, held = 0, armed = false;
     const want = ctx2.url?.get?.("f7") || "yes";
     ui.choose(L4, { up: true });
     const G6 = { bot: () => {
@@ -32158,13 +32673,19 @@ async function f7(F3) {
       dt = dt || 0;
       const d6 = ctx2.input.held("w2"), fw = ctx2.input.held("fwd");
       if (!d6) t2 += dt;
-      if (ctx2.input.pressed("w1")) pre = true;
-      if (t2 > 0.3 && pre) {
+      if (ctx2.input.tap("w1")) {
         r4 = "yes";
         return true;
       }
       if (d6 && !was) F3.v3.set("bayo", { k: 0, flip: 0 });
       was = d6;
+      if (!d6 && held > 0 && held < 0.75 && t2 > 0.2) {
+        audio.play("f_grit", { pos: [HX, HY, HZ2], vol: 0.6 });
+        audio.play("f_dang_far", { pos: [HX - 0.2, HY, HZ2], vol: 1 });
+        r4 = "no";
+        C10.f7wake = 1;
+        return true;
+      }
       tk = cl2(tk + (d6 ? dt / 1.7 : -dt / 0.5));
       held = d6 ? held + dt : 0;
       if (tk > 0 || d6) {
@@ -32179,7 +32700,10 @@ async function f7(F3) {
       }
       return t2 >= 8;
     });
-    ui.choose(null);
+    if (r4 === "yes") {
+      ui.choose(L4, { only: 0 });
+      F3.wait(0.25).then(() => ui.choose(null));
+    } else ui.choose(null);
     for (const k3 of ["w1", "w2", "fwd"]) ctx2.input.set(k3, false, "bot");
     F3.goal(null);
     if (r4 !== "hit") F3.v3.set("none");
@@ -32247,7 +32771,11 @@ async function f7(F3) {
     await F3.say(C10.last === "shot" ? "jf7_10b" : "jf7_10", { pos: HP });
     await F3.wait(0.4);
     if (jp) to(F3, jp.S, "turn", 1, 1.1);
-    await F3.wait(2);
+    await F3.wait(1.5);
+    F3.slide([ME2[0], 0, ME2[2]], 0.9);
+    F3.zoom(0.86, 0.9);
+    F3.gaze([HX, HY, HZ2], 2);
+    await F3.wait(0.9);
     await tap(F3, { zh: "\u628A\u7816\u585E\u56DE\u53BB", en: "to put the bricks back", lab: ["\u585E", "Close"], stop: (t2) => t2 > 8 });
     audio.play("f_brick_slow", { pos: [HX, HY, HZ2] });
     await ramp(F3, 1.6, (k3) => H9()?.put?.(k3));
@@ -32347,7 +32875,7 @@ async function f7(F3) {
     await F3.wait(1);
     audio.play("crate_break", { pos: [7, 0.3, 36.4], vol: 0.6 });
     F3.gaze([HX, 1, HZ2], 1.1);
-    await F3.wait(3.4);
+    await F3.wait(2.2);
     F3.gaze(null);
     eyeBot(false);
     await shutEnd(F3, 0.8);
@@ -32362,7 +32890,7 @@ var NEARW = { luo: 1.75, feng: 1.4, he: 1.5, qin: 1.5 };
 async function fight(F3) {
   const { ctx: ctx2, pl, play, ui, audio } = F3, lid = ctx2.lid, say = (...a5) => F3.talk(...a5), LOG = { fails: 0, q1: [], wrong: 0, carried: 0 };
   let c5 = null, chalk = null, REV = null, gun2 = false, dark = 0, carry = null, lampMine = false, lampOut = false, extra = 0;
-  const C10 = F3.choice, HIT = () => C10.f7 === "hit", DEAF = () => C10.f6 === "lift", SHOT = () => C10.last === "shot", score = () => (C10.sacks || 0) + ((C10.f4hit || 0) >= 2 ? 1 : 0) + (C10.f7 === "yes" ? 2 : 0) - ((C10.nod || 0) >= 3 ? 1 : 0), LAY2 = () => cl2(2 + score(), 1, 5), rich = () => score() >= 3 && !HIT(), QT = () => Math.max(6, (ctx2.input.touch ? 11 : 8.6) - (/^2/.test(C10.sleep || "") ? 2 : 0));
+  const C10 = F3.choice, HIT = () => C10.f7 === "hit", DEAF = () => C10.f6 === "lift", SHOT = () => C10.last === "shot", score = () => (C10.sacks || 0) + ((C10.f4hit || 0) >= 2 ? 1 : 0) + (C10.f7 === "yes" ? 2 : 0) - ((C10.nod || 0) >= 3 ? 1 : 0), LAY3 = () => cl2(2 + score(), 1, 5), rich = () => score() >= 3 && !HIT(), QT = () => Math.max(6, (ctx2.input.touch ? 11 : 8.6) - (/^2/.test(C10.sleep || "") ? 2 : 0));
   const S16 = { luo: { k: 0 }, qin: { k: 0 }, he: { k: 0, has: 0 }, feng: {} }, foes = [], fx = () => F3.world.fx;
   let n0 = 2;
   const pal = (w8) => play.ai.pals[w8], at4 = (w8) => [P04[w8][0], 0, P04[w8][1]], sleepy = (w8) => (S16[w8].k || 0) > 0.42;
@@ -32381,7 +32909,7 @@ async function fight(F3) {
     F3.v3.set("none");
     F3.noFoe = true;
     c5.wall?.patch(o2.whole ? "whole" : "hole");
-    n0 = o2.n ?? LAY2();
+    n0 = o2.n ?? LAY3();
     c5.wall?.sacks(o2.whole ? 0 : n0);
     c5.wall?.pile(o2.pile ?? 9);
     pl.teleport([...ME3]);
@@ -32393,10 +32921,10 @@ async function fight(F3) {
       for (const w8 of ["he", "qin", "feng"]) {
         const q9 = pal(w8)?.pos;
         if (!q9) continue;
-        const dx = x2 - q9.x, dz = z2 - q9.z, d6 = Math.hypot(dx, dz) || 0.01;
-        if (d6 < 0.52) {
-          x2 = q9.x + dx / d6 * 0.52;
-          z2 = q9.z + dz / d6 * 0.52;
+        const dx = x2 - q9.x, dz = z2 - q9.z, d6 = Math.hypot(dx, dz) || 0.01, R2 = w8 === "he" ? 0.85 : 0.52;
+        if (d6 < R2) {
+          x2 = q9.x + dx / d6 * R2;
+          z2 = q9.z + dz / d6 * R2;
         }
       }
       for (const [bx, bz, hx2, hz] of [[PILE4[0], PILE4[2], (c5.wall?.piled ?? 9) > 0 ? 0.72 : 0, 0.98], [CRATE4[0], CRATE4[2], 0.52, 0.4]]) {
@@ -32416,7 +32944,12 @@ async function fight(F3) {
     S16.he.has = 0;
     const L4 = pal("luo").actor;
     L4.hold("zb26");
-    act(F3, "luo", "v_mg", { s: S16.luo });
+    act(F3, "luo", "v_mg", {
+      s: S16.luo,
+      up: 0.11
+      /* 他趴的那块碎砖比地面高一掌,不垫就埋掉半条腿 */
+    });
+    c5.wall?.rest?.(true);
     L4.aim(new V8(-6, 0.75, HZ3));
     pal("feng").actor.hold("zhongzheng");
     act(F3, "feng", "v_guard", {});
@@ -32441,8 +32974,9 @@ async function fight(F3) {
       const low = lampMine ? 1 - 0.55 * (F3.v3.k || 0) : S16.qin.k;
       lampK += ((lampOut ? 0 : 1 - 0.58 * low) - lampK) * (1 - Math.exp(-dt * (lampOut ? 14 : 6)));
       c5.hand.set([lp.x, lp.y + 0.03, lp.z], lampK * 1.7, [HX2 + 0.2, 0.7, HZ3]);
-      c5.skyK = 1 - 0.96 * dark;
-      ctx2.world.ek = 1 - 0.975 * dark;
+      lvV += (lv - lvV) * (1 - Math.exp(-dt * 0.22));
+      c5.skyK = lvV * (1 - 0.96 * dark);
+      ctx2.world.ek = (0.62 + 0.38 * lvV) * (1 - 0.975 * dark);
     });
     F3.lights([{ p: [-1.6, 1.5, 33.2], c: [1, 0.46, 0.18], i: 14, r: 7 }, { p: [5.4, 2.6, 35.2], c: [0.5, 0.66, 1], i: 4, r: 6 }, { p: [3.5, 1.7, 35.3], c: [1, 0.64, 0.38], i: 11, r: 3.4 }, { p: [4.9, 1.55, 33.3], c: [0.62, 0.76, 1], i: 9, r: 3 }, { p: [6.15, 1.15, 34], c: [1, 0.66, 0.36], i: 4, r: 1.7 }]);
     chalk = makeChalk(F3, { mode: "eye" });
@@ -32458,7 +32992,43 @@ async function fight(F3) {
     gunner();
     drowse();
   };
-  let lampK = 1;
+  let lampK = 1, lv = 0.45, lvV = 0.45;
+  const sky = (v11, now) => {
+    lv = v11;
+    if (now) lvV = v11;
+  };
+  let tagW = null, skyOn = 0;
+  {
+    const e9 = document.createElement("div");
+    e9.style.cssText = 'position:fixed;z-index:2;transform:translate(-50%,-100%);font:2.9vh/1.2 DA,"Songti SC","Noto Serif SC",serif;color:#f4ecd8;text-shadow:0 0 .5em #000,0 1px 3px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .25s';
+    if (ctx2.input.touch) e9.style.fontSize = "4.6vh";
+    document.body.appendChild(e9);
+    later(() => e9.remove());
+    const v11 = new V8();
+    let w02 = null;
+    F3.every0(() => {
+      const w8 = tagW;
+      let on = false;
+      if (w8 && !e9.isConnected) {
+        document.body.appendChild(e9);
+        later(() => e9.remove());
+      }
+      if (w8 && pal(w8)) {
+        headOf(F3, w8, v11, 0.34);
+        v11.project(ctx2.camera);
+        on = v11.z < 1 && Math.abs(v11.x) < 0.96 && v11.y < 0.94 && v11.y > -0.9;
+        if (on) {
+          if (w8 !== w02) {
+            w02 = w8;
+            e9.textContent = NM[w8][ctx2.settings.v.lang === "en" ? 1 : 0];
+          }
+          e9.style.left = ((v11.x * 0.5 + 0.5) * 100).toFixed(2) + "%";
+          e9.style.top = ((0.5 - v11.y * 0.5) * 100).toFixed(2) + "%";
+        }
+      }
+      e9.style.opacity = on ? 0.95 : 0;
+    });
+  }
   let wave2 = 0;
   function enemies() {
     let t2 = 0, h2 = 1.2;
@@ -32595,7 +33165,7 @@ async function fight(F3) {
           F3._nr = ctx2.time;
           cue(F3, has ? "\u518D\u8D70\u8FD1\u4E00\u70B9,\u9012\u5230\u4ED6\u624B\u8FB9\u3002" : "\u518D\u8D70\u8FD1\u4E00\u70B9,\u5230\u4E1C\u897F\u8DDF\u524D\u3002", has ? "A little closer, right up to him." : "A little closer, right up to it.", null, { always: true, plain: true, t: 2 });
         }
-        return hit = ctx2.input.pressed("use") && (d6 || Math.hypot(pl.pos.x - A4[0], pl.pos.z - A4[2]) < r4 + 0.55 && (has || !o2.gate || o2.gate()));
+        return hit = (d6 || ctx2.input.pressed("use") && Math.hypot(pl.pos.x - A4[0], pl.pos.z - A4[2]) < r4 + 0.55 && (has || !o2.gate || o2.gate())) && ctx2.input.tap("use");
       });
       if (play.hint === h2) play.hint = null;
       if (ctx2.flow.goal === G6) F3.goal(null);
@@ -32603,8 +33173,10 @@ async function fight(F3) {
       if (!has) {
         has = true;
         o2.take();
+        tagW = o2.who || null;
       } else {
         has = false;
+        tagW = null;
         o2.give();
       }
       F3._has = has;
@@ -32616,6 +33188,7 @@ async function fight(F3) {
       F3.shake(0.35);
     }
     F3._has = false;
+    tagW = null;
     F3.v3.set("none");
   }
   async function shoot(T6, job, need) {
@@ -32736,7 +33309,11 @@ async function fight(F3) {
     for (; ; ) {
       let w8 = null;
       const r4 = await F3.until(() => {
-        w8 = target(o2.any ? ["luo", "qin", "he", "feng"] : ["luo", "qin", "he"].filter(sleepy));
+        w8 = target(o2.any ? ["luo", "qin", "he", "feng"] : ["luo", "qin", "he"].filter(sleepy), o2.any ? 1.3 : 1);
+        if (!w8 && ctx2.input.pressed("use") && ctx2.time - (F3._nq || 0) > 1.6) {
+          F3._nq = ctx2.time;
+          cue(F3, "\u591F\u4E0D\u7740\u3002\u518D\u8D70\u8FD1\u4E00\u70B9\u3002", "Too far. Get closer.", null, { always: true, plain: true, t: 1.5 });
+        }
         if (w8) {
           if (!h2 || h2.w !== w8) {
             h2 = { zh: o2.any ? "\u6572" : "\u6572" + NM[w8][0], en: o2.any ? "to hit" : "to hit " + NM[w8][1], lab: ["\u6572", "Hit"], key: "use", big: true, any: true, k: 0, w: w8 };
@@ -32749,7 +33326,7 @@ async function fight(F3) {
         if (t2 >= T6) return true;
         if (o2.end?.(t2)) return true;
         const b8 = ctx2.url?.has?.("bot") && w8 && sleepy(w8) && ctx2.time % 0.5 < 0.1;
-        return w8 && (ctx2.input.pressed("use") || b8);
+        return w8 && (ctx2.input.tap("use") || b8);
       });
       if (h2 && play.hint === h2) play.hint = null;
       h2 = null;
@@ -32807,6 +33384,8 @@ async function fight(F3) {
     setup({ whole: true });
     lid.force = true;
     F3.step("\u5899\u5012");
+    sky(0.4, !skyOn);
+    skyOn = 1;
     F3.gaze([HX2, 1, HZ3], 3);
     pl.pitch = -0.02;
     await F3.wait(0.15);
@@ -32821,7 +33400,6 @@ async function fight(F3) {
         fx()?.smoke?.(new V8(HX2 + 0.2, 0.7 + 0.1 * i2, HZ3 + (F3.rng() - 0.5) * 0.8), { s0: 0.15, s1: 0.9, life: 2.2, op: 0.45, v: new V8(0.5, 0.3, 0) });
         await F3.wait(0.24);
       }
-      F3.say("f8_he2");
       await F3.wait(0.8);
       fz?.stop?.(0.05);
     }
@@ -32835,8 +33413,7 @@ async function fight(F3) {
     }, B6 = { v: 0 };
     const bl = F3.every(() => c5.wall?.bulge(B6.v));
     if (!HIT()) {
-      await ram(0.4, 1.3);
-      F3.say("f8_he2");
+      await ram(0.4, 1.1);
       await ram(0.95, 1.35);
       F3.say("jf8_1", { pos: [-2, 1.3, HZ3], muffle: 0.6 });
       await F3.wait(0.45);
@@ -32865,6 +33442,8 @@ async function fight(F3) {
     setup({});
   })) {
     F3.step("\u62FD");
+    sky(0.45, !skyOn);
+    skyOn = 1;
     lid.force = true;
     for (const w8 of ["luo", "he", "qin"]) S16[w8].k = 0.85;
     const f9 = pal("feng");
@@ -32911,14 +33490,16 @@ async function fight(F3) {
     setup({});
   })) {
     F3.step("\u642C");
+    sky(0.52, !skyOn);
+    skyOn = 1;
     F3.maxLay = 5;
     F3.say("f8_he4");
     F3.obj("\u67AA\u54CD\u7740\u3002\u642C\u7CAE\u5305,\u7ED9\u73ED\u957F\u3002", "The gun is going. Carry sacks to the sergeant.");
     const first = !extra;
-    await shoot(first ? 13.5 : 9, (until) => haul({ until, from: PILE4, to: () => at4("he"), zh1: "\u642C\u7CAE\u5305", en1: "to lift a sack", l1: "Lift", zh2: "\u9012\u7ED9\u73ED\u957F", en2: "to hand it over", l2: "Give", take() {
+    await shoot(first ? 13.5 : 9, (until) => haul({ until, who: "he", from: PILE4, to: () => at4("he"), zh1: "\u642C\u7CAE\u5305", en1: "to lift a sack", l1: "Lift", zh2: "\u9012\u7ED9\u73ED\u957F", en2: "to hand it over", l2: "Give", take() {
       audio.play("f_sack", { pos: PILE4 });
       c5.wall?.pile(c5.wall.piled - 1);
-      F3.v3.set("sackpull", { k: 0.3 });
+      F3.v3.set("sackpull", { k: 0.3, hug: true });
     }, give() {
       F3.v3.set("none");
       LOG.carried++;
@@ -32932,10 +33513,12 @@ async function fight(F3) {
   }
   if (!rich() && F3.sec("\u9759\u4E00", () => {
     F3.fade(1, 0.01);
-    setup({ n: Math.min(6, LAY2() + 2), pile: 6 });
+    setup({ n: Math.min(6, LAY3() + 2), pile: 6 });
   })) {
     for (; ; ) {
       F3.step("\u9759\u4E00");
+      sky(0.58, !skyOn);
+      skyOn = 1;
       stopGun();
       lid.force = true;
       await F3.wait(0.25);
@@ -32962,7 +33545,7 @@ async function fight(F3) {
       F3.obj(null);
       if (!sleepy("luo")) break;
       await lost();
-      setup({ n: Math.min(6, LAY2() + 2), pile: 6 });
+      setup({ n: Math.min(6, LAY3() + 2), pile: 6 });
       F3.fade(0, 0.6);
       await F3.wait(1);
       extra = 3;
@@ -32972,9 +33555,11 @@ async function fight(F3) {
   }
   if (F3.sec("\u9012", () => {
     F3.fade(1, 0.01);
-    setup({ n: Math.min(6, LAY2() + 2), pile: 6 });
+    setup({ n: Math.min(6, LAY3() + 2), pile: 6 });
   })) {
     F3.step("\u9012");
+    sky(0.68, !skyOn);
+    skyOn = 1;
     F3.maxLay = 6;
     const slow = sleepy("qin");
     if (slow) {
@@ -32986,25 +33571,41 @@ async function fight(F3) {
     }
     if (!sleepy("he")) F3.wait(5).then(() => layer());
     let need = 3.4, fed = 0;
-    const fobj = () => F3.obj(fed >= 3 ? null : fed ? "\u518D\u9012\u4E00\u5323\u3002" : "\u7F57\u4E09\u65A4\u6CA1\u5B50\u5F39\u4E86\u3002\u5F39\u5323\u5728\u7BB1\u5B50\u91CC,\u9012\u7ED9\u4ED6\u3002", fed ? "One more magazine." : "Luo is out. Magazines are in the crate. Pass him one.");
+    let gzN = 0;
+    const gz = (a5, r4, s2) => {
+      const k3 = ++gzN;
+      F3.gaze(a5, r4);
+      F3.wait(s2).then(() => {
+        if (k3 === gzN) F3.gaze(null);
+      });
+    };
+    const fobj = () => F3.obj(fed >= 2 ? null : fed ? "\u7BB1\u5B50\u91CC\u518D\u62FF\u4E00\u5323,\u9012\u7ED9\u4ED6\u3002" : "\u7F57\u4E09\u65A4\u6CA1\u5B50\u5F39\u4E86\u3002\u5F39\u5323\u5728\u7BB1\u5B50\u91CC,\u9012\u7ED9\u4ED6\u3002", fed ? "One more from the crate." : "Luo is out. Magazines are in the crate. Pass him one.");
     fobj();
     const w8 = F3.every((dt) => {
       need -= dt;
+      if (fed >= 2) need = Math.max(need, 1);
       if (need < 0 && !dry) {
         dry = true;
         F3.say("f8_luo10");
       }
     });
     F3.wait(1.2).then(() => F3.say("f8_luo10"));
-    await shoot(12.5, (until) => haul({ until, from: CRATE4, to: () => [P04.luo[0] + 0.6, 0, P04.luo[1] + 0.5], r2: 2.3, zh1: "\u62FF\u5F39\u5323", en1: "to take a magazine", l1: "Take", zh2: "\u9012\u5F39\u5323", en2: "to pass it", l2: "Pass", take() {
+    F3.wait(2.2).then(() => {
+      if (!F3._has && !fed) gz([CRATE4[0], 0.38, CRATE4[2]], 2.8, 1.5);
+    });
+    await shoot(11, (until) => haul({ until: () => until() || fed >= 2, who: "luo", from: CRATE4, to: () => [P04.luo[0] + 0.6, 0, P04.luo[1] + 0.5], r2: 2.3, zh1: "\u62FF\u5F39\u5323", en1: "to take a magazine", l1: "Take", zh2: "\u9012\u5F39\u5323", en2: "to pass it", l2: "Pass", take() {
       audio.play("f_mag", { pos: CRATE4 });
       carry = "mag";
+      gz("luo", 3.6, 1.4);
       F3.v3.set("sackpull", { k: 0.12, own: false, mags: true });
     }, give() {
       F3.v3.set("none");
       fed++;
       fobj();
       audio.play("f_mag", { pos: at4("luo") });
+      if (fed < 2) F3.wait(0.8).then(() => {
+        if (!F3._has) gz([CRATE4[0], 0.38, CRATE4[2]], 2.6, 1.3);
+      });
       F3.wait(0.35).then(() => {
         need = 6.2;
         dry = false;
@@ -33022,6 +33623,8 @@ async function fight(F3) {
   })) {
     for (; ; ) {
       F3.step("\u9759\u4E8C");
+      sky(0.72, !skyOn);
+      skyOn = 1;
       stopGun();
       gun2 = false;
       audio.play("boom", { pos: [-4, 1, HZ3 - 1], vol: 0.9 });
@@ -33059,7 +33662,7 @@ async function fight(F3) {
       chalk.add({ p: headOf(F3, "feng").toArray(), r: 1.15, a: 1.5, T: 2, edge: true });
       await F3.say("f8_1");
       await F3.wait(0.35);
-      F3.obj("\u8C01\u6CA1\u5E94?", "Who didn't answer?");
+      F3.obj("\u8C01\u6CA1\u5E94?\u8D70\u8FC7\u53BB,\u6572\u4ED6\u3002", "Who didn't answer? Go over and hit him.");
       let sn = 0.2;
       const snore = F3.every((dt) => {
         if ((sn -= dt) < 0 && sleepy("luo")) {
@@ -33069,7 +33672,7 @@ async function fight(F3) {
       }), snd2 = audio.loop?.("f_snore", { vol: 0.8, fade: 0.3, pos: headOf(F3, "luo").toArray() });
       let t0 = ctx2.time;
       const back2 = F3.every(() => {
-        if (ctx2.time - t0 > 5.5 && REV.mode < 1) REV.set(1);
+        if (ctx2.time - t0 > 2.2 && REV.mode < 1) REV.set(1);
         if (REV.pressed()) {
           REV.set(0);
           (async () => {
@@ -33088,7 +33691,7 @@ async function fight(F3) {
       const q9 = await quiet(QT() + extra, { any: true, bot: ["luo"], miss: async (w8) => {
         LOG.wrong++;
         const de = w8 === "qin" && DEAF();
-        cue(F3, w8 === "he" ? "\u4ED6\u62B1\u7740\u4E00\u5305\u7CAE,\u7AD9\u7740\u3002" : de ? "\u4ED6\u6CA1\u7761\u3002\u4ED6\u662F\u542C\u4E0D\u89C1,\u8E72\u7740\u70B9\u706F\u3002" : "\u4ED6\u5E94\u8FC7\u4E86\u3002\u4E0D\u662F\u4ED6\u3002", w8 === "he" ? "He is on his feet, holding a sack." : de ? "He's awake. He can't hear. He is lighting the lamp." : "He answered. Not him.", null, { always: true, plain: true, t: 1.6 });
+        cue(F3, w8 === "he" ? "\u73ED\u957F\u9192\u7740,\u4ED6\u62B1\u7740\u4E00\u5305\u7CAE\u3002\u4E0D\u662F\u4ED6\u3002" : de ? "\u4ED6\u6CA1\u7761\u3002\u4ED6\u662F\u542C\u4E0D\u89C1,\u8E72\u7740\u70B9\u706F\u3002" : "\u4ED6\u5E94\u8FC7\u4E86\u3002\u4E0D\u662F\u4ED6\u3002", w8 === "he" ? "The sergeant is awake, holding a sack. Not him." : de ? "He's awake. He can't hear. He is lighting the lamp." : "He answered. Not him.", null, { always: true, plain: true, t: 1.6 });
       }, end: () => !sleepy("luo") });
       snore();
       back2();
@@ -33121,6 +33724,8 @@ async function fight(F3) {
     setup({ n: 6, pile: 4 });
   })) {
     F3.step("\u4E3E");
+    sky(0.85, !skyOn);
+    skyOn = 1;
     F3.maxLay = 7;
     REV.set(0);
     F3.obj("\u79E6\u671B\u6625\u4E3E\u4E0D\u52A8\u4E86\u3002\u4F60\u6765\u4E3E\u706F\u3002", "Qin can't hold the lamp up. You take it.");
@@ -33178,6 +33783,8 @@ async function fight(F3) {
     setup({ n: 7, pile: 2 });
   })) {
     F3.step("\u771F\u9759");
+    sky(1, !skyOn);
+    skyOn = 1;
     stopGun();
     lid.force = true;
     lid.set({ heavy: 1 });
@@ -33202,7 +33809,7 @@ async function fight(F3) {
     await F3.say(SHOT() ? "f8_tao4b" : "f8_tao4");
     F3.gaze(null);
     await F3.wait(0.5);
-    F3.obj("\u6700\u540E\u4E00\u5305\u3002", "The last sack.");
+    F3.obj("\u518D\u642C\u4E00\u5305,\u53E3\u5B50\u5C31\u5C01\u4E0A\u4E86\u3002", "One more sack and it is closed.");
     if (lampMine) {
       lampMine = false;
       F3.v3.set("none");
@@ -33210,10 +33817,10 @@ async function fight(F3) {
       act(F3, "qin", "v_lamp", { s: S16.qin });
     }
     let done = false;
-    await haul({ until: () => done, from: PILE4, to: () => at4("he"), zh1: "\u642C\u7CAE\u5305", en1: "to lift a sack", l1: "Lift", zh2: "\u9012\u7ED9\u73ED\u957F", en2: "to hand it over", l2: "Give", take() {
+    await haul({ until: () => done, who: "he", from: PILE4, to: () => at4("he"), zh1: "\u642C\u7CAE\u5305", en1: "to lift a sack", l1: "Lift", zh2: "\u9012\u7ED9\u73ED\u957F", en2: "to hand it over", l2: "Give", take() {
       audio.play("f_sack", { pos: PILE4 });
       c5.wall?.pile(c5.wall.piled - 1);
-      F3.v3.set("sackpull", { k: 0.3 });
+      F3.v3.set("sackpull", { k: 0.3, hug: true });
     }, give() {
       done = true;
     } });
@@ -33406,11 +34013,10 @@ async function f8(F3) {
     audio.play("f_drip", { pos: c5.drip.pos, vol: 1.6 });
     F3.step("\u5899");
     F3.hush = false;
-    if (!hit) {
-      audio.play("f_dang_self");
-      lid.jolt(0.6);
-      F3.shake(1);
-    }
+    audio.play("f_dang_self");
+    lid.jolt(0.6);
+    F3.shake(1);
+    cue(F3, "\u51AF\u5FB7\u6D77\u6572\u4E86\u4F60\u4E00\u4E0B\u3002\u75BC\u3002\u2026\u2026\u9192\u7740\u3002", "Feng hit you. It hurts. ...You're awake.", null, { always: true, plain: true, t: 3.2 });
     const fz = HIT() ? audio.loop("f_fuse", { pos: [0.2, 0.8, 33.9], vol: 3, fade: 0.1 }) : null;
     audio.play("f_grit", { pos: [0.3, 1.2, 33.9], vol: 1.6 });
     if (HIT()) F3.world.fx?.smoke?.(new V8(0.7, 0.9, 33.9), { s0: 0.2, s1: 1.1, life: 3, op: 0.4 });
@@ -33451,13 +34057,15 @@ async function f8(F3) {
     fz?.stop?.(0.1);
     lid.force = false;
     F3.fade(1, 0.15);
-    await F3.wait(0.4);
+    for (let i2 = 0; i2 < 7; i2++) F3.wait(0.08 + i2 * 0.13).then(() => audio.play(i2 % 3 === 1 ? "cloth_rustle" : "step_brick", { pos: [6.6 - i2 * 0.7, 0.2, 34.6 + i2 % 2], vol: 0.9 }));
+    await F3.wait(1.05);
     w22();
     F3.gaze(null);
   }
   await fight(F3);
   const P3 = { he: [7.35, 51.15, -150], luo: [9.95, 51.55, 150], qin: [8.5, 52.25, 2], feng: [11.1, 51, 100] };
   const dawn = (m5 = 2) => {
+    ctx2.res?.load?.(1);
     audio.stopAll?.();
     c5 = stage4(F3, "dawn4", { h: 6, m: m5, ck: 0, room: "dawn4" });
     {
@@ -33500,6 +34108,42 @@ async function f8(F3) {
     lid.px = 0.5;
     lid.py = 0.2;
     F3.lights([{ p: [8.6, 1.9, 49.2], c: [0.66, 0.76, 0.95], i: 20, r: 7.5 }, { p: [11.6, 1.5, 49.6], c: [0.7, 0.78, 0.92], i: 12, r: 5.5 }]);
+  };
+  const fx8 = (p2) => F3.world.fx?.dust?.(new V8(p2[0], p2[1] + 0.04, p2[2]), { s1: 0.1, op: 0.35, life: 0.5 });
+  const crumbs = (T6) => {
+    const g5 = new Group(), pm = new MeshStandardNodeMaterial({ color: 14273968, roughness: 0.9, side: DoubleSide }), wm = new MeshStandardNodeMaterial({ color: 15921126, roughness: 0.55 }), pg2 = new PlaneGeometry(0.085, 0.075, 6, 6);
+    pg2.rotateX(-PI6 / 2);
+    {
+      const q9 = pg2.attributes.position;
+      for (let i2 = 0; i2 < q9.count; i2++) q9.setY(i2, 35e-4 + 4e-3 * Math.sin(q9.getX(i2) * 90 + q9.getZ(i2) * 40) + 0.1 * Math.hypot(q9.getX(i2), q9.getZ(i2)) ** 1.6);
+      pg2.computeVertexNormals();
+    }
+    g5.add(new Mesh(pg2, pm));
+    const B6 = [[0, 0, 0], [0.012, 2e-3, 0.3], [-0.011, 4e-3, 1.1], [4e-3, 0.012, 2], [-5e-3, -0.012, 0.7]].map(([x2, z2, a5], i2) => {
+      const m5 = new Mesh(new BoxGeometry(i2 ? 0.01 : 0.0125, 9e-3, i2 ? 9e-3 : 0.011), wm);
+      m5.userData.p = [x2, z2];
+      m5.rotation.y = a5;
+      g5.add(m5);
+      return m5;
+    });
+    const lay = (k3) => B6.forEach((m5, i2) => m5.position.set(m5.userData.p[0] * (0.5 + k3), 0.011, m5.userData.p[1] * (0.5 + k3)));
+    lay(0);
+    g5.traverse((m5) => {
+      if (m5.isMesh) {
+        m5.castShadow = m5.receiveShadow = true;
+        m5.frustumCulled = false;
+      }
+    });
+    g5.position.set(...T6);
+    g5.rotation.y = 0.4;
+    ctx2.scene.add(g5);
+    later(() => ctx2.scene.remove(g5));
+    return { hit(i2) {
+      lay([0.12, 0.45, 1][i2] ?? 1);
+      g5.rotation.y += 0.05;
+    }, take() {
+      B6[3].visible = false;
+    } };
   };
   const FARQ = [8, 2, 112];
   let kid = null;
@@ -33597,17 +34241,53 @@ async function f8(F3) {
     await F3.wait(2);
     F3.gaze("he", 1.5);
     act(F3, "he", "offer_hand");
-    await F3.wait(1.2);
+    {
+      const h2 = F3.pal("he"), y0 = P3.he[2] * PI6 / 180, y1 = -66 * PI6 / 180;
+      await ramp(F3, 1.1, (k3) => {
+        h2.yaw = y0 + (y1 - y0) * k3;
+      });
+    }
+    await F3.wait(0.2);
     await ramp(F3, 0.4, (k3) => {
       play.v2.k = 1 - k3;
     });
     play.v2.set("none");
     if (sweet) {
-      F3.look("he", [8, 0.4, 50.9]);
-      for (let i2 = 0; i2 < 4; i2++) {
-        audio.play("f_awl", { pos: [7.9, 0.4, 50.9], vol: 0.7 });
-        await F3.wait(0.5);
+      const T6 = [7.62, 0.452, 51.03], K6 = crumbs(T6), Q11 = { tap: 0, to: T6 };
+      F3.look("he", null);
+      act(F3, "he", "v_crack", { s: Q11 });
+      F3.gaze([T6[0], T6[1] + 0.1, T6[2]], 1.6);
+      F3.zoom(0.62, 1.4);
+      await F3.wait(1.1);
+      for (let i2 = 0; i2 < 3; i2++) {
+        let q9 = 0;
+        await ramp(F3, 0.62, (k3) => {
+          Q11.tap = k3;
+          if (!q9 && k3 > 0.55) {
+            q9 = 1;
+            audio.play("f_awl", { pos: T6, vol: 0.9 });
+            fx8(T6);
+            K6.hit(i2);
+          }
+        });
+        Q11.tap = 0;
+        await F3.wait(0.12);
       }
+      await F3.wait(0.4);
+      K6.take();
+      F3.zoom(1, 1.2);
+      act(F3, "he", "offer_hand");
+      F3.gaze("he", 1.5);
+      await F3.wait(1);
+      play.v2.set("candy", { k: 0, bit: 0.42 });
+      await ramp(F3, 0.5, (k3) => {
+        play.v2.k = k3;
+      });
+      await F3.wait(1.5);
+      await ramp(F3, 0.4, (k3) => {
+        play.v2.k = 1 - k3;
+      });
+      play.v2.set("none");
     } else {
       for (let i2 = 0; i2 < 5; i2++) {
         audio.play("step_bean", { pos: [7.9, 0.4, 50.9], vol: 0.4 });
@@ -33674,16 +34354,13 @@ async function f8(F3) {
     await R2.wait();
     R2.set(0);
     F3.obj(null);
+    if (DEAF()) F3.look("qin", "tao");
     F3.gaze([8.6, 2, 56], 1.4);
     await F3.say("f5_11b");
     await F3.wait(0.2);
     if (DEAF()) {
-      await F3.wait(1.3);
-      F3.gaze("luo", 2);
-      F3.look("luo", "qin");
-      audio.play("cloth_rustle", { pos: headOf(F3, "qin").toArray() });
-      play.ai.pals.qin.actor.flinch(0.4);
-      await F3.wait(0.7);
+      F3.gaze("qin", 1.8);
+      await F3.wait(1.5);
       await F3.say("f5_10b", { vol: 1.4 });
       F3.gaze([8.6, 2, 56], 1.4);
       F3.look("luo", [8.6, 6, 60]);
@@ -33722,69 +34399,65 @@ async function f8(F3) {
     F3.S2.he.rest = 0;
     const snore = audio.loop("f_breath4", { vol: 0.8, fade: 2, pos: [10.3, 0.5, 51.8] });
     later(() => snore?.stop?.(1));
-    F3.step("\u6309\u4F4F,\u7741\u773C");
+    F3.step("\u677E\u624B");
     lid.set({ nap: false });
+    lid.stop = 1;
     kid.gap = 4.6;
-    {
-      const y0 = pl.yaw, y1 = Math.PI - 0.02 - 0.33, p0 = pl.pitch;
-      await ramp(F3, 2.6, (k3) => {
-        pl.yaw = y0 + Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0)) * k3;
-        pl.pitch = p0 + (-0.02 - p0) * k3;
-      });
-    }
-    const h2 = { zh: "\u677E\u624B,\u7761\u5427", en: "to let go, and sleep", lab: ["\u677E\u624B", "Let go"], key: null, big: true, any: true };
-    let sun = 0, t0 = 0, off = 0, mum = 0, held = 0, fin = false;
-    const h3 = { zh: "\u7741\u773C", en: "to keep your eyes open", lab: ["\u5DE6\u62C7\u6307", "left thumb"], key: "eye", hold: true, big: true, any: true, k: 0 };
+    const tp3 = ctx2.settings.v.eyeTap, h2 = { zh: tp3 ? "\u70B9\u4E00\u4E0B,\u5408\u773C\u7761\u5427" : "\u677E\u624B,\u7761\u5427", en: tp3 ? "Tap once, and sleep" : "to let go, and sleep", lab: ["\u677E\u624B", "Let go"], key: null, big: true, any: true };
+    let t0 = 0, off = 0, mum = 0;
     const G6 = { bot: () => {
-      ctx2.input.set("eye", t0 < 9, "bot");
+      ctx2.input.set("eye", t0 < 4, "bot");
     } };
     F3.goal(G6);
     lid.focus = 0.3;
+    const nums = () => {
+      if (!mum) {
+        mum = ctx2.time;
+        F3.say("f8_he7", { vol: 0.55 });
+      }
+    };
+    {
+      const y0 = pl.yaw, y1 = Math.PI - 0.02 - 0.33, p0 = pl.pitch;
+      F3.every0(() => {
+        const k3 = ss2(t0 / 2.6);
+        pl.yaw = y0 + Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0)) * k3;
+        pl.pitch = p0 + (-0.02 - p0) * k3;
+        return k3 >= 1;
+      });
+    }
     await F3.until((dt) => {
       dt = dt || 0;
       t0 += dt;
-      lid.stop = 0.5 + 0.5 * ss2(t0 / 7);
-      sun = ss2((t0 - 6) / 26);
       c5.skyK = 1;
+      const sun = ss2((t0 - 3) / 22);
       c5.sun?.(sun);
       lid.light([0.105 + 0.515 * sun, 0.04 + 0.095 * sun, 0.03 + 0.025 * sun], 1);
-      if (play.hint == null && off < 0.2 && !mum) play.hint = h3;
-      if (lid.held) held += dt;
-      if (lid.held && held > 2.2 && play.hint === h3) h3.k = 1;
-      if (t0 > 11 && !mum) {
-        mum = 1;
-        if (play.hint === h3) play.hint = null;
-        F3.say("f8_he7", { vol: 0.55 });
-      }
-      if (t0 > 19 && lid.held) {
-        if (play.hint !== h2) play.hint = h2;
-      } else if (play.hint === h2) play.hint = null;
+      play.hint = lid.held && t0 > 0.4 ? h2 : null;
+      h2.pulse = t0 > 10;
+      if (t0 > 9) nums();
       kid.gap = 4.6 + t0 * 0.16;
-      if (t0 > 70) lid.force = false;
-      off = lid.closed && (!lid.held || t0 > 70) ? off + dt : 0;
-      if (off > 0.3 && play.hint === h3) play.hint = null;
-      return off >= 3;
+      if (t0 > 45) lid.force = false;
+      off = lid.closed ? off + dt : 0;
+      return off >= 0.5;
     });
     play.hint = null;
     F3.goal(null);
     ctx2.input.set("eye", false, "bot");
     lid.force = false;
-    lid.stop = 1;
     F3.step("\u5408\u4E0A\u4E86");
     R2?.kill?.();
     C10.done4 = true;
     ctx2.save.put?.({ choice: C10 });
     lid.light("sun", 1);
     kid.gap = 5;
-    await F3.wait(5);
-    lid.light([0.2, 0.045, 0.018], 1);
-    await F3.wait(2.2);
+    nums();
+    await F3.wait(Math.max(1.6, mum + 5.2 - ctx2.time));
     lid.light("dark", 1);
     F3.dripV = 0;
     kid.stop();
-    await F3.wait(1.8);
+    await F3.wait(0.3);
     audio.play("phone_ring", { pos: [22.4, 5.3, 53], muffle: 0.35 });
-    await F3.wait(2.8);
+    await F3.wait(1.2);
     F3.fade(1, 0.01);
     ui.card(ui.t("title"), en ? "The fourth night" : "\u7B2C\u56DB\u591C");
     await F3.wait(6.5);
@@ -33818,7 +34491,7 @@ function makeFlow(ctx2) {
       hQ = 0;
       return hOff();
     }
-    const s2 = (I3.touchedAt || 0) + "|" + (I3.movedAt || 0);
+    const s2 = (I3.touchedAt || 0) + "|" + (I3.liftedAt || 0) + "|" + (I3.movedAt || 0);
     if (s2 !== hS) {
       hS = s2;
       hQ = 0;
@@ -33826,7 +34499,7 @@ function makeFlow(ctx2) {
       hN = 0;
       return hOff();
     }
-    hQ += dt;
+    hQ = I3.byHand?.() ? 0 : hQ + dt;
     if (G6 !== hG) {
       hG = G6;
       hA2 = 0;
@@ -33928,10 +34601,13 @@ function makeFlow(ctx2) {
     slide(at4, T6 = 0.7) {
       const a5 = pl.pos.clone(), b8 = new V23(...at4);
       let t2 = 0;
+      const L4 = pl.pos.clone();
       F3.every0((dt) => {
+        if (L4.distanceTo(pl.pos) > 0.9) return true;
         t2 += dt;
         const k3 = Math.min(1, t2 / T6), e9 = k3 * k3 * (3 - 2 * k3);
         pl.teleport([a5.x + (b8.x - a5.x) * e9, b8.y, a5.z + (b8.z - a5.z) * e9], false);
+        L4.copy(pl.pos);
         return k3 >= 1;
       });
     },
@@ -34600,7 +35276,7 @@ var lineWho = (id) => byId[id]?.who;
 async function create3(ctx2) {
   const u4 = ctx2.url, w8 = u4.get("world");
   if (w8 === "box" || u4.has("norender") && w8 !== "full") return (await /*again*/__again(()=>import("./stub_world-EMQELLKP.js")/*again*/)).create(ctx2);
-  return (await /*again*/__again(()=>import("./world-TBREENKM.js")/*again*/)).create(ctx2);
+  return (await /*again*/__again(()=>import("./world-V5EBX3VW.js")/*again*/)).create(ctx2);
 }
 
 // src/char/ragdoll.js
@@ -35953,7 +36629,7 @@ function dress3(A4, on) {
       A4.grp.add(e9.g);
       X5.e = e9;
     }
-    if (D9.bare && A4.mdl.glb) {
+    if ((D9.bare || A4.who === "qin") && A4.mdl.glb) {
       X5.crop = makeCrop(A4);
       X5.crop.g.visible = false;
       A4.grp.add(X5.crop.g);
@@ -36014,7 +36690,7 @@ function dress3At(A4) {
   }
   if (X5.crop) {
     const g5 = X5.crop.g;
-    g5.visible = !!A4.off?.has("helmet") && (A4.dist ?? 0) < 16;
+    g5.visible = !!A4.off?.has("helmet") && (A4.dist ?? 0) < 16 && (A4.who !== "qin" || !!A4.crop6);
     if (g5.visible) X5.crop.at();
   }
   const e9 = X5.e;
@@ -36594,8 +37270,20 @@ var mesh2 = (g5, m5, p2, r4) => {
   if (r4) o2.rotation.set(...r4);
   return o2;
 };
+var WD2 = null;
+var woodM = () => {
+  if (WD2) return WD2;
+  WD2 = new MeshStandardNodeMaterial({ color: 4860951, roughness: 0.6 });
+  WD2.name = "grip4";
+  const f9 = Fn(() => {
+    const p2 = positionLocal, x2 = p2.x.mul(1e3), y2 = p2.y.mul(1e3), g5 = sin(x2.mul(1.35).add(sin(y2.mul(0.075)).mul(1.9)).add(p2.z.mul(520))).mul(0.5).add(0.5), q9 = sin(x2.mul(4.1).add(sin(y2.mul(0.19)).mul(0.8))).mul(0.5).add(0.5), wear = smoothstep(62e-4, 0.0125, p2.x.abs()), end = smoothstep(0.034, 0.05, p2.y.abs()), n9 = sin(y2.mul(0.31).add(x2.mul(0.6))).mul(sin(y2.mul(0.117).add(2))).mul(0.5).add(0.5);
+    return mix(vec3(0.013, 65e-4, 35e-4), vec3(0.042, 0.02, 9e-3), g5.mul(0.65).add(q9.mul(0.35))).mul(n9.mul(0.45).add(0.72)).mul(mix(float(1), float(0.42), wear.max(end)));
+  });
+  WD2.colorNode = f9();
+  return WD2;
+};
 function bayoMesh() {
-  const g5 = new Group(), st = M2(3882302, 0.42, 0.75), wd = M2(4860951, 0.55), br8 = M2(7167812, 0.4, 0.7), sc = M2(2302237, 0.5, 0.45);
+  const g5 = new Group(), st = M2(3882302, 0.42, 0.75), wd = woodM(), br8 = M2(7167812, 0.4, 0.7), sc = M2(2302237, 0.5, 0.45);
   const grip = mesh2(new BoxGeometry(0.026, 0.1, 0.017, 2, 6, 2), wd, [0, 0.112, 0]);
   {
     const P3 = grip.geometry.attributes.position;
@@ -36765,7 +37453,7 @@ var wrap3 = (u4, v11) => {
 var G5 = null;
 var loafGeo = () => G5 || (G5 = { body: build2(64, 56, body, crust), wrap: build2(96, 40, wrap3) });
 var mC = null;
-var crustM = () => mC || (mC = Object.assign(new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.74 }), { name: "loaf5" }));
+var crustM = () => mC || (mC = Object.assign(new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, color: new Color(0.5, 0.5, 0.5) }), { name: "loaf5" }));
 var mesh3 = (g5, m5) => {
   const o2 = new Mesh(g5, m5);
   o2.castShadow = o2.receiveShadow = true;
@@ -38200,7 +38888,7 @@ var CB = Object.fromEntries(Object.entries(BASE).map(([k3, o2]) => [k3, comp(o2)
 var addC = (X5, c5, k3) => {
   if (c5) for (let i2 = 0; i2 < c5.length; i2 += 2) X5[c5[i2]] += c5[i2 + 1] * k3;
 };
-var OPN = { gape: 1, laugh: 1, sleep: 1, act: 1, whistle: 1, dazzle: 1 };
+var OPN2 = { gape: 1, laugh: 1, sleep: 1, act: 1, whistle: 1, dazzle: 1 };
 var Face = class {
   constructor(A4, names) {
     this.A = A4;
@@ -38360,7 +39048,7 @@ var Face = class {
         hy = noise1(L4.t * 1.1, L4.s + 2) * 0.07;
       }
     }
-    if (!this.dd && !(this.line && this.line.t >= 0) && !(this.pa > 0) && fcX !== "strain" && fcX !== "pain" && !OPN[fcX]) {
+    if (!this.dd && !(this.line && this.line.t >= 0) && !(this.pa > 0) && fcX !== "strain" && fcX !== "pain" && !OPN2[fcX]) {
       const cine = ctx2.cine?.on, pant = cine ? 0 : sat((p2.ex - 0.45) * 2.2);
       X5[IX.jaw_open] *= cine ? 0 : lerp(0.22, 1, pant);
       X5[IX.ou] *= cine ? 0 : 0.6;
@@ -39370,7 +40058,7 @@ var ClothMaterial = class extends MeshPhysicalNodeMaterial {
   }
 };
 var EYEDIR = vec3(-0.16, 0.24, 0.957);
-var TUNE = globalThis.__tune = { catch: CATCH, eye: uniform(0.22), glint: uniform(0.24), skin: uniform(0.94), skinc: uniform(new Vector3(1.07, 0.93, 0.79)), oil: uniform(1.25), dry: uniform(0.03), soot3: uniform(1), hand3: uniform(1), hdirt: uniform(1), pore: uniform(1.35), soot: uniform(0.62), cloth: uniform(0.78), crumple: uniform(0.17), gear: uniform(0.85), drab: uniform(0.75), drabc: uniform(new Vector3(1.08, 1, 0.84)), drabe: uniform(new Vector2(0, 0.1)) };
+var TUNE = globalThis.__tune = { catch: CATCH, eye: uniform(0.22), glint: uniform(0.24), skin: uniform(0.94), skinc: uniform(new Vector3(1.07, 0.93, 0.79)), oil: uniform(1.25), dry: uniform(0.03), soot3: uniform(1), hand3: uniform(1), hdirt: uniform(1), pore: uniform(1.35), soot: uniform(0.62), cloth: uniform(0.78), crumple: uniform(0.1), gear: uniform(0.85), drab: uniform(0.75), drabc: uniform(new Vector3(1.08, 1, 0.84)), drabe: uniform(new Vector2(0, 0.1)) };
 var OURS = /^(he|feng|luo|cai|gu|qin|tao|ding|heyao|shi|lu1|lu2)$/;
 var FACEC = uniform(new Vector3(1, 0.97, 0.94));
 var SKINK = {};
@@ -39594,13 +40282,14 @@ function lensMaterial() {
 var HANDK = { he: [1, 0.98, 0.95], feng: [0.98, 0.95, 0.92], luo: [0.9, 0.86, 0.82], cai: [0.86, 0.8, 0.74], gu: [1.06, 1.05, 1.04], qin: [1.03, 1, 0.97], ding: [1, 0.96, 0.96], heyao: [0.86, 0.76, 0.68], shi: [0.86, 0.8, 0.76], lu1: [1.04, 1, 0.98], lu2: [1.1, 1.08, 1.06] };
 function handMaterial(src, o2 = {}) {
   const m5 = skinMaterial(src, o2), U10 = uv$1(), orm = texture(src.roughnessMap || src.aoMap, U10), a5 = texture(src.map, U10).rgb, b8 = texture(src.map, U10).bias(2.6).rgb, n13 = texture(poreMap(), U10.mul(vec2(2.3, 2.1)).add(SOOT[o2.who] ?? 0.31)).a, n22 = texture(poreMap(), U10.mul(vec2(7.1, 6.3)).add(0.2)).a;
-  const crease = smoothstep(0.5, 0.92, orm.r).oneMinus().toVar(), dirt = smoothstep(0.48, 0.78, n13).mul(0.45), c5 = mix(a5, b8, 0.62), fine = dot(a5, vec3(0.3, 0.59, 0.11)).div(dot(b8, vec3(0.3, 0.59, 0.11)).max(4e-3)).clamp(0.72, 1.18), wn2 = normalWorld.y.mul(0.5).add(0.5);
-  m5.colorNode = c5.mul(mix(float(1), fine, 0.45)).mul(vec3(...HANDK[o2.who] || [1, 1, 1])).mul(TUNE.skin).mul(TUNE.hand3).mul(TUNE.skinc).mul(mix(vec3(1), vec3(0.42, 0.33, 0.27), crease.mul(0.85).mul(TUNE.hdirt))).mul(mix(vec3(1), vec3(0.7, 0.64, 0.57), dirt.mul(TUNE.hdirt))).mul(n22.mul(0.22).add(0.89)).mul(mix(vec3(1.02, 0.97, 0.95), vec3(1), wn2)).mul(vec3(0.78, 1.12, 1.4)).min(0.8);
-  m5.normalNode = normalMap(blendN(nm(src.normalMap, U10, float(1)), vec3(nm(poreMap(), U10.mul(vec2(34, 34)), float(0.22)).xy, 1)).mul(0.5).add(0.5));
+  const crease = smoothstep(0.5, 0.92, orm.r).oneMinus().toVar(), dirt = smoothstep(0.48, 0.78, n13).mul(0.45), c5 = mix(a5, b8, 0.36), fine = dot(a5, vec3(0.3, 0.59, 0.11)).div(dot(b8, vec3(0.3, 0.59, 0.11)).max(4e-3)).clamp(0.55, 1.3), wn2 = normalWorld.y.mul(0.5).add(0.5);
+  const knk = smoothstep(0.4, 0.66, texture(poreMap(), U10.mul(vec2(4.3, 3.9)).add(0.53)).a).mul(crease.oneMinus()), rag = dot(b8, vec3(1, -1.15, -0.35)).mul(5).clamp(0, 1);
+  m5.colorNode = c5.mul(mix(float(1), fine, 0.85)).mul(mix(vec3(1), vec3(1.13, 0.88, 0.82), knk.mul(0.55).add(rag.mul(0.35)).clamp(0, 1))).mul(vec3(...HANDK[o2.who] || [1, 1, 1])).mul(TUNE.skin).mul(TUNE.hand3).mul(TUNE.skinc).mul(mix(vec3(1), vec3(0.3, 0.2, 0.15), crease.mul(1).mul(TUNE.hdirt))).mul(mix(vec3(1), vec3(0.7, 0.64, 0.57), dirt.mul(TUNE.hdirt))).mul(n22.mul(0.22).add(0.89)).mul(mix(vec3(1.02, 0.97, 0.95), vec3(1), wn2)).mul(vec3(0.78, 1.12, 1.4)).min(0.8);
+  m5.normalNode = normalMap(blendN(nm(src.normalMap, U10, float(1.7)), vec3(nm(poreMap(), U10.mul(vec2(34, 34)), float(0.42)).xy.add(nm(poreMap(), U10.mul(vec2(13.1, 11.7)).add(0.21), float(0.34)).xy), 1)).mul(0.5).add(0.5));
   m5.clearcoatNormalNode = m5.normalNode;
-  m5.roughnessNode = clamp(orm.g.mul(0.5).add(0.38).add(dirt.mul(0.15)), 0.5, 0.95);
-  m5.clearcoatNode = float(0.05).mul(crease.oneMinus());
-  m5.specularIntensityNode = float(0.62).mul(crease.mul(0.7).oneMinus());
+  m5.roughnessNode = clamp(orm.g.mul(0.5).add(0.42).add(dirt.mul(0.15)), 0.5, 0.95);
+  m5.clearcoatNode = float(0.03).mul(crease.oneMinus());
+  m5.specularIntensityNode = float(0.55).mul(crease.mul(0.7).oneMinus());
   return m5;
 }
 
@@ -40703,6 +41392,9 @@ function makeU(R2) {
     soot: uniform(0),
     soS: uniform(0.3),
     wet: uniform(0.85),
+    far: uniform(0),
+    tired: uniform(0),
+    eyeK: uniform(1),
     hi: uniform(EYEHI0),
     brim: uniform(0),
     red: uniform(0.3),
@@ -40881,7 +41573,7 @@ var SkinModel2 = class extends LightingModel {
       const t2 = this.T(L4, this.P, this.N0, float(65e-4)).toVar(), C10 = lightColor.mul(mouth).mul(backEye(U10, L4)).mul(near2(t2, FAO)).toVar();
       const s2 = GGX(L4, V23, N2, clamp(this.rg.mul(1.1), 0.1, 1)).mul(0.78).add(GGX(L4, V23, N2, clamp(this.rg.mul(0.557), 0.09, 1)).mul(0.3).mul(U10.oil).mul(this.reg.a.add(0.35))).min(mix(float(9), float(0.45), ss4(5.8, 6.6, abs(rest.x))));
       const nv2 = sat3(dot(this.N0, V23)), hz = pow(nv2.oneMinus(), 4).mul(ss4(0.22, 0.5, this.cav)).mul(this.dao);
-      this.sp.addAssign(C10.mul(nl).mul(s2).mul(U10.spec).mul(this.cs).mul(this.dao).add(C10.mul(vec3(1, 0.86, 0.74)).mul(0.035).mul(hz).mul(sat3(dot(this.N0, L4).mul(0.6).add(0.4))).mul(sat3(dot(L4, V23)).mul(-0.5).add(1))));
+      this.sp.addAssign(C10.mul(nl).mul(s2).mul(U10.spec).mul(this.cs).mul(this.dao).mul(mix(float(1), ss4(0.08, 0.48, nv2), U10.far)).add(C10.mul(vec3(1, 0.86, 0.74)).mul(0.035).mul(U10.far.mul(0.7).oneMinus()).mul(hz).mul(sat3(dot(this.N0, L4).mul(0.6).add(0.4))).mul(sat3(dot(L4, V23)).mul(-0.5).add(1))));
     });
   }
   indirect(b8) {
@@ -40908,10 +41600,13 @@ function skinMaterial2(U10) {
     const ks = U10.det.y.mul(kd).mul(reg.a.mul(0.45).add(0.62)), n9 = nr.xy.mul(2).sub(1).add(wk.xy).add(d13.xy.mul(2).sub(1).add(d23.xy.mul(2).sub(1).mul(0.5)).mul(ks));
     return bump(n9, normalViewGeometry);
   })();
-  const alb = U10.alb.sample(u4).rgb.mul(mix(vec3(1), vec3(1.05, 0.8, 0.78), U10.blood.mul(reg.b))).mul(U10.tint).mul(mix(vec3(1), vec3(0.4, 0.345, 0.3), grime));
+  const bag2 = [0, 1].map((k3) => {
+    const e9 = U10.lid[k3], d6 = vec2(rest.x.sub(e9.x).div(1.75), rest.y.sub(e9.y).add(1.3).div(0.62));
+    return exp(dot(d6, d6).mul(-1.2));
+  }), alb = U10.alb.sample(u4).rgb.mul(mix(vec3(1), vec3(1.05, 0.8, 0.78), U10.blood.mul(reg.b))).mul(U10.tint).mul(mix(vec3(1), vec3(0.6, 0.53, 0.56), bag2[0].add(bag2[1]).mul(step(4, rest.z)).mul(U10.tired))).mul(mix(vec3(1), vec3(0.4, 0.345, 0.3), grime));
   m5.colorNode = alb;
   const r0 = nr.b.add(grime.mul(0.16)).add(d13.z.sub(0.62).mul(0.45).mul(kd)).add(kd.oneMinus().mul(0.03));
-  const nx = dFdx(normalView), ny = dFdy(normalView), v11 = dot(nx, nx).add(dot(ny, ny)), rg2 = clamp(sat3(pow(r0.max(0.02), 4).add(min(v11.mul(0.35), 0.12))).sqrt().sqrt(), 0.06, 1);
+  const nx = dFdx(normalView), ny = dFdy(normalView), v11 = dot(nx, nx).add(dot(ny, ny)), rg2 = clamp(sat3(pow(r0.max(0.02), 4).add(min(v11.mul(U10.far.mul(0.6).add(0.35)), U10.far.mul(0.2).add(0.12)))).sqrt().sqrt(), 0.06, 1);
   m5.roughnessNode = clamp(r0, 0.1, 1);
   m5.metalnessNode = float(0);
   const cav = nr.a.mul(sat3(wk.z).mul(0.4).oneMinus()).mul(mix(float(1), d13.w.mul(1.15), kd.mul(0.6)));
@@ -41011,7 +41706,7 @@ var EyeModel = class extends LightingModel {
     const win = g5.mul(min(li.mul(li.div(li.add(0.4)).mul(1.6).add(0.5)).add(0.015).mul(U10.spark), vec3(1.05))).mul(U10.hi).mul(sk).mul(e9.corn).mul(ss4(0, 0.12, e9.dU));
     const tear = this.pE.mul(0.2).add(irr.mul(0.22)).mul(0.22).mul(U10.wet).mul(exp(e9.di.sub(0.13).div(0.055).pow(2).negate())).mul(ss4(0, 0.04, min(e9.dU, e9.dL)));
     const F3 = pow(sat3(dot(e9.N, this.V)).oneMinus(), 5).mul(0.978).add(0.022), rv = reflect(this.V.negate(), e9.N), sky = mix(float(0.35), float(1.9), ss4(-0.25, 0.75, dot(rv, Y6))), env3 = grey(irr.mul(PI1).add(U10.env), 0.6).mul(sky).mul(e9.men.mul(-0.5).add(1)).mul(F3).mul(e9.specO).mul(ss4(-0.05, 0.35, e9.dU));
-    b8.context.outgoingLight.assign(e9.col.mul(this.dd.add(grey(irr, 0.45).mul(PI1).mul(e9.dn))).add(this.ds).add(win).add(tear).add(env3));
+    b8.context.outgoingLight.assign(e9.col.mul(mix(U10.eyeK, float(1), e9.iris)).mul(this.dd.add(grey(irr, 0.45).mul(PI1).mul(e9.dn))).add(this.ds.mul(mix(U10.eyeK.mul(U10.eyeK), float(1), e9.corn))).add(win).add(tear).add(env3));
   }
 };
 function eyeMaterial(U10, side) {
@@ -41254,87 +41949,43 @@ var WHO = {
   lu2: { tint: 1.08, open: 0.1, red: 0.24, pupil: 0.38, spark: 1.2, oil: 0.7, soot: 0.22, soS: 0.76, blood: 0.24 },
   jp_s: { tint: 1.04, open: 0, red: 0.3, pupil: 0.34, spark: 1, oil: 1.15, soot: 0.06, soS: 0.5, blood: 0.55 }
 };
+var DESK2 = /^(v_desk|w_)/;
+var TIR = { he: [0.24, 0.75, 0.1], feng: [0.34, 0.95, -0.12], luo: [0.42, 0.6, 0.16], qin: [0.3, 0.55, -0.08], gu: [0.22, 0.5, 0.05], cai: [0.38, 0.45, 0.12] };
 var Heads = class {
   constructor(ctx2, chars) {
     this.ctx = ctx2;
     this.chars = chars;
     this.data = /* @__PURE__ */ new Map();
-    this.A = null;
-    this.D = null;
     this.on = ctx2.q !== "low" && !ctx2.url?.has("oldface");
     this.cut = [0, 0, 0, 0, 0, 0];
     this.shot = -1;
     this.tick = 0;
     this.ms = 0;
+    this.main = null;
+    this.mini = [];
+    this.turn = 0;
+    this.many = !ctx2.url?.has("onehead");
   }
-  // —— 一套材质和小图
   init() {
-    if (this.U) return;
-    const R2 = this.R = { M: rt4(TW, TH, FloatType), P: rt4(TW, TH, FloatType), N: rt4(TW, TH, HalfFloatType), w: 768, h: 512 };
-    R2.E = rt4(R2.w, R2.h, HalfFloatType, LinearFilter);
-    R2.B = rt4(R2.w, R2.h, HalfFloatType, LinearFilter);
-    R2.S = rt4(R2.w >> 1, R2.h >> 1, HalfFloatType, LinearFilter);
-    const Z4 = this.Z = 1024, dt = new DepthTexture(Z4 * NT, Z4, UnsignedIntType);
-    dt.compareFunction = LessEqualCompare;
-    dt.minFilter = dt.magFilter = LinearFilter;
-    dt.name = "faceShadow";
-    R2.z = new RenderTarget(Z4 * NT, Z4, { count: 1, format: RedFormat, type: UnsignedByteType, depthTexture: dt, depthBuffer: true, generateMipmaps: false, minFilter: NearestFilter, magFilter: NearestFilter });
-    const U10 = this.U = makeU(R2);
-    U10.vel = !!this.ctx.renderer.backend.isWebGPUBackend && this.ctx.q !== "low";
-    for (const [k3, s2] of [["alb", "col"], ["nr", "nor"], ["reg", "orm"], ["wr", "nor"], ["pore", "nor"], ["iris", "col"], ["scl", "col"]]) U10[k3].value = blank(s2);
-    const D42 = (t2, f9 = RGBAFormat, n9 = 4) => {
-      const A4 = t2 === FloatType ? new Float32Array(TW * TH * n9) : new Uint8Array(TW * TH * n9), x2 = new DataTexture(A4, TW, TH, f9, t2);
-      x2.needsUpdate = true;
-      return x2;
-    };
-    this.T = { now: D42(FloatType), base: D42(FloatType), n0: D42(FloatType), nbA: D42(UnsignedByteType), nbB: D42(UnsignedByteType), bw: D42(UnsignedByteType, RedFormat, 1) };
-    this.pass = passes(R2, this.T);
-    const G6 = this.grp = new Group();
-    G6.name = "nearhead";
-    G6.visible = false;
-    G6.matrixAutoUpdate = G6.matrixWorldAutoUpdate = false;
-    const mesh6 = (mat2, o2 = 0, g5 = blankGeo()) => {
-      const m5 = new Mesh(g5, mat2);
-      m5.name = mat2.name;
-      m5.castShadow = false;
-      m5.receiveShadow = true;
-      m5.frustumCulled = false;
-      m5.matrixAutoUpdate = false;
-      m5.matrixWorldAutoUpdate = false;
-      m5.renderOrder = o2;
-      G6.add(m5);
-      return m5;
-    };
-    this.skin = mesh6(skinMaterial2(U10));
-    this.inner = mesh6(innerMaterial(U10, false));
-    this.teeth = mesh6(innerMaterial(U10, true));
-    this.irr = mesh6(irrMaterial(U10));
-    this.irr.layers.set(LAYER);
-    this.st = mesh6(stretchMaterial(U10));
-    this.st.layers.set(LAYER + 1);
-    this.eyes = [1, -1].map((s2) => mesh6(eyeMaterial(U10, s2), 0, eyeGeometry()));
-    this.hair = {};
-    for (const k3 of KINDS) this.hair[k3] = mesh6(strandMaterial(U10, k3), k3 === "lash" ? 5 : k3 === "fuzz" ? 6 : 4, blankStrand(k3));
-    this.ctx.scene.add(G6);
-    this.shade = new Scene();
-    this.shade.matrixWorldAutoUpdate = false;
-    this.self = new Mesh(blankGeo(), depthMaterial(U10, 4e-4));
-    this.self.frustumCulled = false;
-    this.self.matrixAutoUpdate = this.self.matrixWorldAutoUpdate = false;
-    this.shade.add(this.self);
-    this.solid = new NodeMaterial();
-    this.solid.name = "face_solid";
-    this.solid.lights = false;
-    this.solid.side = DoubleSide;
-    this.solid.fragmentNode = zero();
-    this.twins = [];
-    this.lcam = [new PerspectiveCamera(20, 1, 0.05, 10), new PerspectiveCamera(20, 1, 0.05, 10)];
-    for (const c5 of this.lcam) {
-      c5.coordinateSystem = this.ctx.renderer.coordinateSystem;
-      c5.matrixAutoUpdate = true;
-    }
-    const gl = this.ctx.renderer.coordinateSystem === WebGLCoordinateSystem;
-    this.bias = new Matrix4().set(0.5, 0, 0, 0.5, 0, -0.5, 0, 0.5, 0, 0, gl ? 0.5 : 1, gl ? 0.5 : 0, 0, 0, 0, 1);
+    this.main ||= new Slot(this, 0);
+  }
+  get A() {
+    return this.main?.A || null;
+  }
+  get D() {
+    return this.main?.D || null;
+  }
+  get U() {
+    return this.main?.U;
+  }
+  get grp() {
+    return this.main?.grp;
+  }
+  attach(A4, D9) {
+    this.main.attach(A4, D9);
+  }
+  detach() {
+    this.main?.detach();
   }
   // —— 下载、拆开(CPU 上的数组、几何;贴图先传上显卡)
   seg(net, k3, who3, p2) {
@@ -41355,15 +42006,16 @@ var Heads = class {
     const t2 = performance.now(), C10 = ctx2.camera, p2 = C10.position.clone(), q9 = C10.quaternion.clone(), f9 = C10.fov;
     this.attach(A4, this.data.get(A4.who));
     this.held = 1;
+    const G6 = this.main;
     try {
       m1.fromArray(A4.BM, HEAD * 16);
-      this.grp.matrixWorld.multiplyMatrices(m1, this.TR);
+      G6.grp.matrixWorld.multiplyMatrices(m1, G6.TR);
       C10.fov = 24;
       C10.position.copy(v33.set(0.25, 0.08, 0.8).applyMatrix4(this.grp.matrixWorld));
       C10.lookAt(v33.set(0, 0.03, 0).applyMatrix4(this.grp.matrixWorld));
       C10.updateProjectionMatrix();
       C10.updateMatrixWorld(true);
-      this.f = 0.7;
+      G6.f = 0.7;
       for (let i2 = 0; i2 < 3; i2++) ctx2.world.render(1 / 60);
     } finally {
       this.held = 0;
@@ -41412,6 +42064,205 @@ var Heads = class {
     for (const t2 of [alb, nr, reg]) await this.do(net, p2, () => this.ctx.renderer.initTexture(t2), 4);
     this.data.set(who3, D9);
   }
+  // 头中心、在画面里有多高(占画面高的几成)
+  size(A4, cam) {
+    const g5 = A4.pup.gp;
+    v12.set(g5[HEAD * 3], g5[HEAD * 3 + 1] + 0.06, g5[HEAD * 3 + 2]);
+    sp.set(v12, 0.17);
+    const vis = fr.intersectsSphere(sp);
+    v22.copy(v12).applyMatrix4(cam.matrixWorldInverse);
+    return vis ? 0.25 * cam.projectionMatrix.elements[5] / Math.max(0.05, -v22.z) * 0.5 : 0;
+  }
+  choose() {
+    const { ctx: ctx2 } = this, cam = ctx2.camera;
+    cam.updateMatrixWorld();
+    fr.setFromProjectionMatrix(m1.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const e9 = cam.matrixWorld.elements, c5 = this.cut, s2 = ctx2.cine?.on ? ctx2.cine.shot?.i ?? -1 : -2;
+    const cut2 = s2 !== this.shot || Math.hypot(e9[12] - c5[0], e9[13] - c5[1], e9[14] - c5[2]) > 0.6 || e9[8] * c5[3] + e9[9] * c5[4] + e9[10] * c5[5] < 0.93;
+    this.shot = s2;
+    c5[0] = e9[12];
+    c5[1] = e9[13];
+    c5[2] = e9[14];
+    c5[3] = e9[8];
+    c5[4] = e9[9];
+    c5[5] = e9[10];
+    if (this.A && (this.A.gone || this.A.dead && !cut2)) this.detach();
+    const cur = this.A ? this.size(this.A, cam) : 0;
+    let b8 = null, bf = 0;
+    for (const A4 of this.chars.all) {
+      if (A4.gone || !CN.test(A4.who) || !this.data.has(A4.who) || !A4.mdl.glb || A4.root.visible === false || A4.grp.visible === false) continue;
+      let f9 = this.size(A4, cam);
+      if (!f9) continue;
+      if (A4 === this.A) f9 *= 1.15;
+      if (f9 > bf) {
+        bf = f9;
+        b8 = A4;
+      }
+    }
+    const cine = !!ctx2.cine?.on, far2 = 0.085, may = cut2 || cur < 0.05;
+    if (!cine) {
+      if (this.A && cur < 0.16) this.detach();
+      if (!this.A && b8 && this.size(b8, cam) > 0.2) {
+        this.mini.find((m5) => m5.A === b8)?.detach();
+        this.attach(b8, this.data.get(b8.who));
+      }
+    } else if (b8 && b8 !== this.A && bf > far2 && may && (cut2 || bf < 0.17 || !this.lastF?.get(b8))) this.attach(b8, this.data.get(b8.who));
+    else if (this.A && cur < 0.045 && (cut2 || cur < 0.03)) this.detach();
+    this.lastF || (this.lastF = /* @__PURE__ */ new WeakMap());
+    for (const A4 of this.chars.all) if (CN.test(A4.who)) this.lastF.set(A4, this.size(A4, cam));
+    this.main.f = this.A ? this.size(this.A, cam) : 0;
+    this.fresh = cut2;
+    this.round(cine, cam);
+  }
+  // 桌边:没占着大份的脸,头高占到画面 .075 就借一份小的;出了画面不急着还,有人等着用才让出来
+  round(cine, cam) {
+    const L4 = this.mini;
+    if (cine || !this.many) {
+      for (const m6 of L4) m6.detach();
+      return;
+    }
+    const ok = (A4) => !A4.gone && !A4.dead && A4 !== this.A && DESK2.test(A4.anim) && CN.test(A4.who) && this.data.has(A4.who) && A4.mdl.glb && A4.root.visible !== false && A4.grp.visible !== false;
+    for (const m6 of L4) {
+      if (m6.A && !ok(m6.A)) m6.detach();
+      m6.f = m6.A ? this.size(m6.A, cam) : 0;
+      if (m6.A && m6.f && m6.f < 0.055) m6.detach();
+      if (m6.A) {
+        const v11 = m6.f > 0;
+        if (v11 && !m6.grp.visible) m6.warm = Math.max(m6.warm, 1);
+        m6.grp.visible = v11;
+      }
+    }
+    let b8 = null, bf = 0.075;
+    for (const A4 of this.chars.all) if (ok(A4) && !L4.some((m6) => m6.A === A4)) {
+      const f9 = this.size(A4, cam);
+      if (f9 > bf) {
+        bf = f9;
+        b8 = A4;
+      }
+    }
+    if (!b8) return;
+    if (!L4.length) {
+      for (let i2 = 0; i2 < 3; i2++) L4.push(new Slot(this, 1));
+      this.heat = 2;
+    }
+    if (this.heat > 0) {
+      const m6 = L4[this.heat--];
+      for (const q9 of L4) q9.detach();
+      m6.attach(b8, this.data.get(b8.who));
+      m6.f = bf;
+      return;
+    }
+    const m5 = L4.find((m6) => !m6.A && m6.cur?.who === b8.who) || L4.find((m6) => !m6.A) || L4.find((m6) => !m6.f);
+    if (m5) {
+      m5.attach(b8, this.data.get(b8.who));
+      m5.f = bf;
+    }
+  }
+  // —— 每帧
+  render() {
+    if (!this.on || !this.data.size) return;
+    const t2 = performance.now();
+    this.tick++;
+    if (!this.held) this.choose();
+    const L4 = this.mini.filter((m5) => m5.A && m5.f > 0), { ctx: ctx2 } = this;
+    if (this.A || L4.length) {
+      if (this.tick % 30 === 1 || this.fresh) ctx2.scene.traverse((o2) => {
+        if (o2.isLight) o2.layers.enable(LAYER);
+      });
+      if (this.A) this.main.prepare(true);
+      this.turn++;
+      let k3 = 0;
+      for (const m5 of L4) m5.prepare(m5.warm > 0 || this.turn % L4.length === k3++);
+    }
+    const e9 = performance.now() - t2;
+    this.ms += (e9 - this.ms) * 0.05;
+  }
+};
+var Slot = class {
+  constructor(H9, small) {
+    this.H = H9;
+    this.ctx = H9.ctx;
+    this.small = small;
+    this.A = null;
+    this.D = null;
+    this.f = 0;
+    this.warm = 0;
+    this.init();
+  }
+  get com() {
+    return this.H.com;
+  }
+  // —— 一套材质和小图
+  init() {
+    if (this.U) return;
+    const R2 = this.R = { M: rt4(TW, TH, FloatType), P: rt4(TW, TH, FloatType), N: rt4(TW, TH, HalfFloatType), w: this.small ? 384 : 768, h: this.small ? 256 : 512 };
+    R2.E = rt4(R2.w, R2.h, HalfFloatType, LinearFilter);
+    R2.B = rt4(R2.w, R2.h, HalfFloatType, LinearFilter);
+    R2.S = rt4(R2.w >> 1, R2.h >> 1, HalfFloatType, LinearFilter);
+    const Z4 = this.Z = this.small ? 640 : 1024, dt = new DepthTexture(Z4 * NT, Z4, UnsignedIntType);
+    dt.compareFunction = LessEqualCompare;
+    dt.minFilter = dt.magFilter = LinearFilter;
+    dt.name = "faceShadow";
+    R2.z = new RenderTarget(Z4 * NT, Z4, { count: 1, format: RedFormat, type: UnsignedByteType, depthTexture: dt, depthBuffer: true, generateMipmaps: false, minFilter: NearestFilter, magFilter: NearestFilter });
+    const U10 = this.U = makeU(R2);
+    U10.vel = !!this.ctx.renderer.backend.isWebGPUBackend && this.ctx.q !== "low";
+    for (const [k3, s2] of [["alb", "col"], ["nr", "nor"], ["reg", "orm"], ["wr", "nor"], ["pore", "nor"], ["iris", "col"], ["scl", "col"]]) U10[k3].value = blank(s2);
+    const D42 = (t2, f9 = RGBAFormat, n9 = 4) => {
+      const A4 = t2 === FloatType ? new Float32Array(TW * TH * n9) : new Uint8Array(TW * TH * n9), x2 = new DataTexture(A4, TW, TH, f9, t2);
+      x2.needsUpdate = true;
+      return x2;
+    };
+    this.T = { now: D42(FloatType), base: D42(FloatType), n0: D42(FloatType), nbA: D42(UnsignedByteType), nbB: D42(UnsignedByteType), bw: D42(UnsignedByteType, RedFormat, 1) };
+    this.pass = passes(R2, this.T);
+    const G6 = this.grp = new Group();
+    G6.name = "nearhead";
+    G6.visible = false;
+    G6.matrixAutoUpdate = G6.matrixWorldAutoUpdate = false;
+    const mesh6 = (mat2, o2 = 0, g5 = blankGeo()) => {
+      const m5 = new Mesh(g5, mat2);
+      m5.name = mat2.name;
+      m5.castShadow = false;
+      m5.receiveShadow = true;
+      m5.frustumCulled = false;
+      m5.matrixAutoUpdate = false;
+      m5.matrixWorldAutoUpdate = false;
+      m5.renderOrder = o2;
+      G6.add(m5);
+      return m5;
+    };
+    this.skin = mesh6(skinMaterial2(U10));
+    this.inner = mesh6(innerMaterial(U10, false));
+    this.teeth = mesh6(innerMaterial(U10, true));
+    this.irr = mesh6(irrMaterial(U10));
+    this.irr.layers.set(LAYER);
+    this.irr.visible = false;
+    this.st = mesh6(stretchMaterial(U10));
+    this.st.layers.set(LAYER + 1);
+    this.st.visible = false;
+    this.eyes = [1, -1].map((s2) => mesh6(eyeMaterial(U10, s2), 0, eyeGeometry()));
+    this.hair = {};
+    for (const k3 of KINDS) this.hair[k3] = mesh6(strandMaterial(U10, k3), k3 === "lash" ? 5 : k3 === "fuzz" ? 6 : 4, blankStrand(k3));
+    this.ctx.scene.add(G6);
+    this.shade = new Scene();
+    this.shade.matrixWorldAutoUpdate = false;
+    this.self = new Mesh(blankGeo(), depthMaterial(U10, 4e-4));
+    this.self.frustumCulled = false;
+    this.self.matrixAutoUpdate = this.self.matrixWorldAutoUpdate = false;
+    this.shade.add(this.self);
+    this.solid = new NodeMaterial();
+    this.solid.name = "face_solid";
+    this.solid.lights = false;
+    this.solid.side = DoubleSide;
+    this.solid.fragmentNode = zero();
+    this.twins = [];
+    this.lcam = [new PerspectiveCamera(20, 1, 0.05, 10), new PerspectiveCamera(20, 1, 0.05, 10)];
+    for (const c5 of this.lcam) {
+      c5.coordinateSystem = this.ctx.renderer.coordinateSystem;
+      c5.matrixAutoUpdate = true;
+    }
+    const gl = this.ctx.renderer.coordinateSystem === WebGLCoordinateSystem;
+    this.bias = new Matrix4().set(0.5, 0, 0, 0.5, 0, -0.5, 0, 0.5, 0, 0, gl ? 0.5 : 1, gl ? 0.5 : 0, 0, 0, 0, 1);
+  }
   // —— 借给谁
   attach(A4, D9) {
     if (this.A === A4) return;
@@ -41430,7 +42281,7 @@ var Heads = class {
       this.said = "";
       this.stretch = 0;
       const g5 = D9.geo;
-      this.skin.geometry = g5.skin;
+      this.skin.geometry = this.small ? g5.lo : g5.skin;
       this.irr.geometry = this.st.geometry = g5.lo;
       this.self.geometry = g5.dp;
       this.inner.geometry = g5.inner;
@@ -41492,52 +42343,6 @@ var Heads = class {
     this.A = null;
     this.grp.visible = false;
   }
-  // 头中心、在画面里有多高(占画面高的几成)
-  size(A4, cam) {
-    const g5 = A4.pup.gp;
-    v12.set(g5[HEAD * 3], g5[HEAD * 3 + 1] + 0.06, g5[HEAD * 3 + 2]);
-    sp.set(v12, 0.17);
-    const vis = fr.intersectsSphere(sp);
-    v22.copy(v12).applyMatrix4(cam.matrixWorldInverse);
-    return vis ? 0.25 * cam.projectionMatrix.elements[5] / Math.max(0.05, -v22.z) * 0.5 : 0;
-  }
-  choose() {
-    const { ctx: ctx2 } = this, cam = ctx2.camera;
-    cam.updateMatrixWorld();
-    fr.setFromProjectionMatrix(m1.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const e9 = cam.matrixWorld.elements, c5 = this.cut, s2 = ctx2.cine?.on ? ctx2.cine.shot?.i ?? -1 : -2;
-    const cut2 = s2 !== this.shot || Math.hypot(e9[12] - c5[0], e9[13] - c5[1], e9[14] - c5[2]) > 0.6 || e9[8] * c5[3] + e9[9] * c5[4] + e9[10] * c5[5] < 0.93;
-    this.shot = s2;
-    c5[0] = e9[12];
-    c5[1] = e9[13];
-    c5[2] = e9[14];
-    c5[3] = e9[8];
-    c5[4] = e9[9];
-    c5[5] = e9[10];
-    if (this.A && (this.A.gone || this.A.dead && !cut2)) this.detach();
-    const cur = this.A ? this.size(this.A, cam) : 0;
-    let b8 = null, bf = 0;
-    for (const A4 of this.chars.all) {
-      if (A4.gone || !CN.test(A4.who) || !this.data.has(A4.who) || !A4.mdl.glb || A4.root.visible === false || A4.grp.visible === false) continue;
-      let f9 = this.size(A4, cam);
-      if (!f9) continue;
-      if (A4 === this.A) f9 *= 1.15;
-      if (f9 > bf) {
-        bf = f9;
-        b8 = A4;
-      }
-    }
-    const cine = !!ctx2.cine?.on, far2 = 0.085, may = cut2 || cur < 0.05;
-    if (!cine) {
-      if (this.A && cur < 0.16) this.detach();
-      if (!this.A && b8 && this.size(b8, cam) > 0.2) this.attach(b8, this.data.get(b8.who));
-    } else if (b8 && b8 !== this.A && bf > far2 && may && (cut2 || bf < 0.17 || !this.lastF?.get(b8))) this.attach(b8, this.data.get(b8.who));
-    else if (this.A && cur < 0.045 && (cut2 || cur < 0.03)) this.detach();
-    this.lastF || (this.lastF = /* @__PURE__ */ new WeakMap());
-    for (const A4 of this.chars.all) if (CN.test(A4.who)) this.lastF.set(A4, this.size(A4, cam));
-    this.f = this.A ? this.size(this.A, cam) : 0;
-    this.fresh = cut2;
-  }
   // —— 17 个权重 → ARKit
   feed() {
     const A4 = this.A, w8 = A4.face.w, p2 = A4.pup, o2 = {}, add3 = (n9, k3) => {
@@ -41555,7 +42360,18 @@ var Heads = class {
       add3("eyeBlink" + s2, b8);
       if (k3 < -0.17) add3("eyeWide" + s2, (-k3 - 0.17) * 2.2);
     }
-    if (this.open) add3("eyeWide", this.open * (1 - bl));
+    {
+      const k3 = p2.key?.o?.s;
+      if (this.dk && k3) {
+        const t2 = this.ctx.time + p2.seed * 3.1, T02 = TIR[this.D.who] || [0.3, 0.6, 0], c5 = t2 % (5.2 + p2.seed % 2.3) / 1.5, dr = c5 < 1 ? Math.sin(Math.PI * Math.min(1, c5 < 0.75 ? c5 / 1.5 : 0.5 + (c5 - 0.75) * 2)) ** 2 : 0, wk = Math.max(k3.up || 0, p2.spk ? 0.6 : 0, p2.cnt ? 0.75 : 0), b8 = clamp4((T02[0] + dr * 0.42 + (k3.nod || 0) * 0.55) * (1 - wk), 0, 0.96);
+        const v11 = b8 * (1 - bl);
+        add3("eyeBlink_L", v11 * (1 - T02[2] * 0.5));
+        add3("eyeBlink_R", v11 * (1 + T02[2] * 0.5));
+        add3("browInnerUp", 0.16 * (1 - wk));
+        bl = Math.max(bl, b8);
+      }
+    }
+    if (this.open && !this.dk) add3("eyeWide", this.open * (1 - bl));
     add3("eyeLookDown", dn * 0.55 * (1 - bl));
     add3("eyeLookUp", up * 0.5 * (1 - bl));
     o2.jawOpen = Math.min((o2.jawOpen || 0) * 0.74, 0.44);
@@ -41614,47 +42430,41 @@ var Heads = class {
     }
     return o2.set((x2 + e9[0]) * K6, (y2 + e9[1]) * K6, (z2 + e9[2]) * K6, 0);
   }
-  // —— 每帧
-  render() {
-    if (!this.on || !this.data.size) return;
-    const t2 = performance.now();
-    if (!this.held) this.choose();
-    if (this.A) this.prepare();
-    const e9 = performance.now() - t2;
-    this.ms += (e9 - this.ms) * 0.05;
-  }
-  prepare() {
+  // full:这一帧把小图、影子、受光重算一遍;不算的时候只跟着骨头挪(小份轮着来)
+  prepare(full) {
     const { ctx: ctx2, U: U10, R: R2, D: D9, A: A4, pass: P3 } = this, r4 = ctx2.renderer, scene = ctx2.scene, cam = ctx2.camera, J3 = D9.J, Wd = ctx2.world;
-    this.tick++;
     const BM = A4.BM, MH = this.grp.matrixWorld;
     if (A4.nh !== 1) A4.near(true);
     m1.fromArray(BM, HEAD * 16);
     MH.multiplyMatrices(m1, this.TR);
     for (const c5 of this.grp.children) c5.matrixWorld.copy(MH);
     this.self.matrixWorld.copy(MH);
-    this.mould(this.feed());
+    if (full) this.mould(this.feed());
     const p2 = A4.pup;
     {
       const a5 = -p2.ep * 0.9 * 0.5, b8 = p2.ey * 0.5;
       q13.setFromEuler(EU.set(-(p2.ep * 0.9), p2.ey, 0, "YXZ"));
     }
-    P3.gz.forEach((g5) => g5.value.set(0, 0, 1).applyQuaternion(q13));
-    m2.copy(MH).invert();
-    [SP3, NECK].forEach((b8, k3) => {
-      m1.fromArray(BM, b8 * 16);
-      P3.B[k3].value.multiplyMatrices(m2, m1).multiply(this.TR);
-    });
-    const old = r4.getRenderTarget(), ac = r4.autoClear, mrt2 = r4.getMRT();
-    r4.setMRT(null);
-    const go = (q9, t2) => {
+    if (full) {
+      P3.gz.forEach((g5) => g5.value.set(0, 0, 1).applyQuaternion(q13));
+      m2.copy(MH).invert();
+      [SP3, NECK].forEach((b8, k3) => {
+        m1.fromArray(BM, b8 * 16);
+        P3.B[k3].value.multiplyMatrices(m2, m1).multiply(this.TR);
+      });
+    }
+    const old = r4.getRenderTarget(), ac = r4.autoClear, mrt2 = r4.getMRT(), go = (q9, t2) => {
       r4.setRenderTarget(t2);
       q9.render(r4);
     };
-    r4.autoClear = false;
-    go(P3.bake, R2.M);
-    go(P3.pose, R2.P);
-    go(P3.nrm, R2.N);
-    r4.autoClear = true;
+    if (full) {
+      r4.setMRT(null);
+      r4.autoClear = false;
+      go(P3.bake, R2.M);
+      go(P3.pose, R2.P);
+      go(P3.nrm, R2.N);
+      r4.autoClear = true;
+    }
     const vi = cam.matrixWorldInverse, s2 = J3.scale, K6 = 1 / s2;
     this.eyes.forEach((m5, k3) => {
       const e9 = J3.eye[k3], o2 = m5.material.userData.o;
@@ -41695,19 +42505,33 @@ var Heads = class {
       U10.oil.value = w8.oil * (1 + 1.3 * wt);
       U10.spec.value = 0.68 * (1 + 0.55 * wt);
       U10.wet.value = 0.85 + 0.5 * wt;
-    }
-    this.lights();
-    this.tight(r4, vi);
-    this.strands(this.f * H9);
-    if (!this.lampsOn) {
-      this.lampsOn = true;
-    }
-    if (this.tick % 30 === 1 || this.fresh) scene.traverse((o2) => {
-      if (o2.isLight) {
-        o2.layers.enable(LAYER);
+      const dk = this.dk = DESK2.test(A4.anim) && L33.on ? 1 : 0;
+      U10.far.value = this.small ? clamp4((0.24 - this.f) / 0.1, 0, 1) : 0;
+      U10.tired.value = dk * (TIR[D9.who]?.[1] ?? 0.6);
+      U10.eyeK.value = dk ? 0.55 : 1;
+      U10.blood.value = w8.blood * (dk ? 0.45 : 1);
+      {
+        const t2 = w8.tint || 1;
+        if (dk) U10.tint.value.set(t2 * 0.89, t2 * 1.05, t2);
+        else U10.tint.value.setScalar(t2);
       }
-    });
+      if (dk) {
+        const f9 = U10.far.value;
+        U10.oil.value *= 1.35 - 0.65 * f9;
+        U10.spec.value *= 1 - 0.22 * f9;
+        U10.hi.value = 0.5;
+      }
+    }
+    if (full) {
+      this.lights();
+      this.tight(r4);
+    }
+    this.follow(vi);
+    this.strands(this.f * H9);
+    if (!full) return;
+    if (this.warm > 0) this.warm--;
     const mask2 = cam.layers.mask;
+    this.irr.visible = this.st.visible = true;
     if (!this.stretch) {
       this.stretch = 1;
       cam.layers.set(LAYER + 1);
@@ -41718,6 +42542,7 @@ var Heads = class {
     r4.setRenderTarget(R2.E);
     r4.render(scene, cam);
     cam.layers.mask = mask2;
+    this.irr.visible = this.st.visible = false;
     r4.autoClear = false;
     go(P3.blur[0], R2.B);
     go(P3.blur[1], R2.E);
@@ -41757,15 +42582,12 @@ var Heads = class {
     A4.sort((a5, b8) => b8[0] - a5[0]);
     this.L = A4.slice(0, NT);
   }
-  tight(r4, vi) {
+  tight(r4) {
     if (this.A?.d3?.crop) for (const t3 of this.twins) t3.visible = !this.A.off?.has(t3.userData.part);
-    const { U: U10, R: R2, Z: Z4 } = this, c5 = v12.set(0, 0.05, 0).applyMatrix4(this.grp.matrixWorld).clone(), t2 = R2.z;
+    const { R: R2, Z: Z4 } = this, c5 = v12.set(0, 0.05, 0).applyMatrix4(this.grp.matrixWorld).clone(), t2 = R2.z;
     for (let i2 = 0; i2 < NT; i2++) {
-      const l2 = this.L[i2], u4 = U10.tl[i2].value;
-      if (!l2) {
-        u4.w = -1;
-        continue;
-      }
+      const l2 = this.L[i2];
+      if (!l2) continue;
       const C10 = this.lcam[i2];
       v22.set(l2[1], l2[2], l2[3]);
       const d6 = Math.max(0.32, v22.distanceTo(c5));
@@ -41779,22 +42601,35 @@ var Heads = class {
       C10.lookAt(c5);
       C10.updateProjectionMatrix();
       C10.updateMatrixWorld(true);
-      u4.set(v22.x, v22.y, v22.z, 1).applyMatrix4(vi);
-      u4.w = 1;
-      if (!i2) U10.hLd.value.copy(v33).transformDirection(vi);
       t2.viewport.set(i2 * Z4, 0, Z4, Z4);
       r4.autoClear = i2 === 0;
       r4.setRenderTarget(t2);
       r4.render(this.shade, C10);
-      U10.tm[i2].value.multiplyMatrices(this.bias, C10.projectionMatrix).multiply(C10.matrixWorldInverse).multiply(this.ctx.camera.matrixWorld);
+      (this.lm || (this.lm = [new Matrix4(), new Matrix4()]))[i2].multiplyMatrices(this.bias, C10.projectionMatrix).multiply(C10.matrixWorldInverse).multiply(this.grp.matrixWorld);
     }
     r4.autoClear = true;
+  }
+  // 影子图跟着头走:存的是「头的坐标 → 影子图」,隔几帧没重画也不错位
+  follow(vi) {
+    const { U: U10 } = this;
+    m2.copy(this.grp.matrixWorld).invert().multiply(this.ctx.camera.matrixWorld);
+    for (let i2 = 0; i2 < NT; i2++) {
+      const l2 = this.L?.[i2], u4 = U10.tl[i2].value;
+      if (!l2) {
+        u4.w = -1;
+        continue;
+      }
+      u4.set(l2[1], l2[2], l2[3], 1).applyMatrix4(vi);
+      u4.w = 1;
+      if (!i2) U10.hLd.value.set(l2[1], l2[2], l2[3]).sub(v12.set(0, 0.05, 0).applyMatrix4(this.grp.matrixWorld)).normalize().transformDirection(vi);
+      U10.tm[i2].value.multiplyMatrices(this.lm[i2], m2);
+    }
   }
   // 毛:头在画面里越小,根数越少、每根越粗
   strands(px2) {
     const k3 = clamp4((px2 - 60) / 460, 0.12, 1), wide = Math.min(2.4, Math.pow(k3, -0.6));
     for (const n9 of KINDS) {
-      const m5 = this.hair[n9], N2 = m5.userData.n || 0, u4 = m5.material.userData.h;
+      const m5 = this.hair[n9], N2 = this.small && n9 === "fuzz" ? 0 : m5.userData.n || 0, u4 = m5.material.userData.h;
       if (!N2) {
         m5.visible = false;
         continue;
@@ -42092,10 +42927,11 @@ async function create4(ctx2) {
       console.warn("[\u52A8] \u4EBA\u7269\u6A21\u578B\u6CA1\u8F7D\u5165", n10, e9);
     }
   });
+  const lean2 = ctx2.url?.get("lean")?.split(","), LN = (n10) => !lean2 || lean2.includes(n10);
   const big = (L4) => async () => {
     if (L4 === NEW4) await net.segs.our4.run();
     if (L4 === HERE) await net.segs.uniform.run();
-    for (const n10 of L4) await loadTex2(net, n10, L4 === HERE ? 40 : 50);
+    for (const n10 of L4) if (LN(n10)) await loadTex2(net, n10, L4 === HERE ? 40 : 50);
   };
   if (ctx2.q !== "low") {
     net.seg("our2", HERE.map((n10) => texFile(n10, 2)), big(HERE));
@@ -42216,7 +43052,7 @@ async function create4(ctx2) {
     heads.seg(net, "face", ["qin"], 31);
     net.seg("portraits", [], async () => {
       await net.segs.face.run();
-      await heads.seg(net, "faces", ["feng", "luo", "gu", "he", "cai"].filter((n10) => !off.includes(n10)), 35).run();
+      await heads.seg(net, "faces", ["feng", "luo", "gu", "he", "cai"].filter((n10) => !off.includes(n10) && LN(n10)), 35).run();
     });
     let back2 = !off.length;
     ctx2.bus.on("beat", ({ id }) => {
@@ -42233,7 +43069,7 @@ async function create4(ctx2) {
       }
       for (const n10 of AWAY) slim([...texOf(n10), ...Object.values(heads.data.get(n10)?.tex || {})], n32);
     });
-    if (NEW4.length) heads.seg(net, "faces4", NEW4, 36);
+    if (NEW4.length) heads.seg(net, "faces4", NEW4.filter(LN), 36);
     let hung = null;
     api.hang = () => {
       const w8 = ctx2.world;
@@ -42472,7 +43308,7 @@ function makePlayer(ctx2) {
   cc.setSlideEnabled(true);
   const pf = mask2(G6.PLAYER, G6.STATIC), body2 = P3.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 2, 0));
   let col = P3.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.3).setCollisionGroups(pf), body2);
-  const HALF = 0.82, cf = mask2(G6.PLAYER, G6.STATIC | G6.FENCE);
+  const HALF2 = 0.82, cf = mask2(G6.PLAYER, G6.STATIC | G6.FENCE);
   const pl = {
     pos: new Vector3(),
     prev: new Vector3(),
@@ -42513,7 +43349,7 @@ function makePlayer(ctx2) {
       pl.prev.copy(pl.pos);
       pl.vy = pl.vx = pl.vz = 0;
       pl.vault = 0;
-      body2.setTranslation({ x: m5[0], y: m5[1] + HALF, z: m5[2] }, true);
+      body2.setTranslation({ x: m5[0], y: m5[1] + HALF2, z: m5[2] }, true);
       if (face && m5[3] != null) {
         pl.yaw = m5[3] * Math.PI / 180;
         pl.pitch = 0;
@@ -42684,7 +43520,7 @@ function makePlayer(ctx2) {
         O6.y = pl.vM.y + (pl.vB.y - pl.vM.y) * b8 * b8;
       }
       pl.pos.copy(O6);
-      body2.setTranslation({ x: O6.x, y: O6.y + HALF, z: O6.z }, true);
+      body2.setTranslation({ x: O6.x, y: O6.y + HALF2, z: O6.z }, true);
       pl.speed = 2;
       if (t2 >= 1) {
         pl.vault = 0;
@@ -42701,7 +43537,7 @@ function makePlayer(ctx2) {
       pl.pos.x += (m5.x - pl.pos.x) * q9;
       pl.pos.z += (m5.z - pl.pos.z) * q9;
       pl.onGround = true;
-      body2.setTranslation({ x: pl.pos.x, y: pl.pos.y + HALF, z: pl.pos.z }, true);
+      body2.setTranslation({ x: pl.pos.x, y: pl.pos.y + HALF2, z: pl.pos.z }, true);
     } else if (pl.drive) {
       const d6 = pl.drive;
       pl.vx = (d6.x - pl.pos.x) / dt;
@@ -42710,7 +43546,7 @@ function makePlayer(ctx2) {
       pl.pos.set(d6.x, d6.y, d6.z);
       pl.vy = 0;
       pl.onGround = true;
-      body2.setTranslation({ x: d6.x, y: d6.y + HALF, z: d6.z }, true);
+      body2.setTranslation({ x: d6.x, y: d6.y + HALF2, z: d6.z }, true);
     } else if (!pl.frozen) {
       pl.vy -= 15 * dt;
       if (pl.onGround && input.pressed("jump") && !ctx2.lid?.on && !pl.locked && !dead && pl.carry !== "man" && !(pl.pos.x > 0 && pl.pos.z > 63.6 && pl.pos.z < 66.4 && Math.cos(pl.yaw) < -0.2)) {
@@ -42734,7 +43570,7 @@ function makePlayer(ctx2) {
         const n9 = { x: t2.x + m5.x, y: t2.y + m5.y, z: t2.z + m5.z };
         body2.setTranslation(n9, true);
         pl.speed = Math.hypot(m5.x, m5.z) / dt;
-        pl.pos.set(n9.x, n9.y - HALF, n9.z);
+        pl.pos.set(n9.x, n9.y - HALF2, n9.z);
         if (pl.pos.y < -4) pl.damage(999, null, "fall");
       }
     }
@@ -43357,7 +44193,7 @@ async function makeView(ctx2, pl, w8) {
     root.add(g5.root);
   }
   const G6 = (gun2, n9) => grips[gun2]?.[n9] && (grips[gun2][n9].q ||= gripQ(grips[gun2][n9]));
-  const REST = rig.rest, OPEN = [[14, 28, 10, 8, 0], [14, 4, 22, 14, 0], [18, 1, 26, 16, 0], [22, -3, 30, 18, 0], [28, -8, 32, 20, 0]], PINCH = [[30, 26, 22, 30, 0], [48, 0, 52, 30, 0], [52, 0, 56, 32, 0], [58, 0, 60, 34, 0], [62, -4, 62, 36, 0]], NFIST = [[-2, 24, 52, 35, 0], [74, -3, 82, 51, 0], [92, 3, 78, 49, 0], [93, 3, 72, 45, 0], [90, 5, 58, 36, 0]], FIST = [[26, 14, 42, 48, 0], [74, 0, 88, 52, 0], [78, 0, 92, 54, 0], [80, 0, 92, 54, 0], [80, -3, 90, 52, 0]];
+  const REST2 = rig.rest, OPEN = [[14, 28, 10, 8, 0], [14, 4, 22, 14, 0], [18, 1, 26, 16, 0], [22, -3, 30, 18, 0], [28, -8, 32, 20, 0]], PINCH = [[30, 26, 22, 30, 0], [48, 0, 52, 30, 0], [52, 0, 56, 32, 0], [58, 0, 60, 34, 0], [62, -4, 62, 36, 0]], NFIST = [[-2, 24, 52, 35, 0], [74, -3, 82, 51, 0], [92, 3, 78, 49, 0], [93, 3, 72, 45, 0], [90, 5, 58, 36, 0]], FIST = [[26, 14, 42, 48, 0], [74, 0, 88, 52, 0], [78, 0, 92, 54, 0], [80, 0, 92, 54, 0], [80, -3, 90, 52, 0]];
   const fSeed = uniform(0), fA2 = uniform(0), fm2 = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: 2, toneMapped: true }), fm22 = fm2.clone();
   {
     const u4 = uv$1(), p2 = u4.sub(vec2(0, 0.5)), y2 = p2.y.abs(), n9 = sin(u4.x.mul(23).add(fSeed.mul(17))).mul(0.35).add(sin(u4.x.mul(51).add(fSeed.mul(31)).add(p2.y.mul(9))).mul(0.2)), wd = smoothstep(0, 0.12, u4.x).mul(float(1).sub(u4.x).pow(0.8)).mul(0.36).mul(n9.mul(0.5).add(1)), b8 = smoothstep(wd, wd.mul(0.15), y2);
@@ -46629,7 +47465,8 @@ function makeView2(ctx2, pl, w8, view) {
       T6.loaf.quaternion.copy(T12.q).multiply(q14.setFromEuler(e12.set(LE[0], LE[1], LE[2])));
     } else if (what === "candy") {
       T6.candy.visible = true;
-      T6.candy.position.copy(inPalm(T12, 3e-3, -0.0245, -0.068));
+      T6.candy.scale.setScalar(1.18 * (o2.bit || 1));
+      T6.candy.position.copy(inPalm(T12, 3e-3, -0.0245 + 55e-4 * (1 - (o2.bit || 1)), -0.068));
       T6.candy.quaternion.copy(T12.q).multiply(q14.setFromEuler(e12.set(Math.PI + 0.05, 0.62, 0.06)));
       hold3[0] = { c: T6.candy.position.clone(), q: T6.candy.quaternion.clone(), h: v34(0.0107, 62e-4, 0.0102) };
     } else {
@@ -47287,7 +48124,7 @@ var sunVis = Fn(() => {
 var LAYERS = ["board", "render", "broken", "floor", "greybrick", "redbrick", "plaster", "plank", "char", "burlap", "slab", "dirt", "rubble", "rust", "paint", "tile", "ashlar", "stucco", "timber", "rope", "beans", "printed"];
 var TILE = [3.2, 3, 1, 2.5, 2.4, 2.4, 2.6, 2, 1, 0.5, 3, 2.5, 2.4, 1, 1.2, 1.6, 4, 3, 1, 0.12, 0.5, 4];
 var METAL = LAYERS.map((l2) => l2 === "rust" ? 0.55 : l2 === "paint" ? 0.25 : 0);
-var LAY = Object.fromEntries(LAYERS.map((l2, i2) => [l2, i2]));
+var LAY2 = Object.fromEntries(LAYERS.map((l2, i2) => [l2, i2]));
 var U9 = { nk: uniform(1), hole: uniform(0), day: uniform(0), keyP: uniform(new Vector3(0, 99, 0)), dust: uniform(0), wet: uniform(0), dustCol: uniform(new Color(0.4, 0.375, 0.34)), neon: uniform(1), lit: uniform(1), skyR: uniform(new Color(0.02, 0.022, 0.03)), em: uniform(1), sat: uniform(0.62), flood: uniform(1.05), refl: uniform(1.25) };
 var tileU = uniformArray(TILE, "float");
 var metU = uniformArray(METAL, "float");
@@ -48532,10 +49369,10 @@ function makeView3(ctx2, pl, w8, view) {
     F3.plRel = { p: o3.clone().sub(H9.p).applyQuaternion(iq), q: iq.clone().multiply(T6.pl.quaternion) };
     return H9;
   };
-  const hisB = (c5, tw = 0) => pinT(c5, [POS4.B.f[0] + tw * 0.2, POS4.B.f[1], POS4.B.f[2]], POS4.B.b, PIN4.B, true), hisA = (c5, tw = 0) => pinT(c5, [POS4.A.f[0] + tw * 0.2, POS4.A.f[1], POS4.A.f[2]], POS4.A.b, PIN4.A, false), REST = (left2, c5) => {
+  const hisB = (c5, tw = 0) => pinT(c5, [POS4.B.f[0] + tw * 0.2, POS4.B.f[1], POS4.B.f[2]], POS4.B.b, PIN4.B, true), hisA = (c5, tw = 0) => pinT(c5, [POS4.A.f[0] + tw * 0.2, POS4.A.f[1], POS4.A.f[2]], POS4.A.b, PIN4.A, false), REST2 = (left2, c5) => {
     const s2 = left2 ? 1 : -1;
     return camV(c5, [-s2 * 0.62, -0.3, 0.72], [s2 * 0.22, 0.92, 0.32], [[10, 24, 10, 10, 0], [26, 5, 30, 18, 0], [30, 1, 34, 20, 0], [34, -3, 36, 20, 0], [40, -8, 36, 20, 0]]);
-  }, AWAY = { A: () => REST(false, [-0.23, 0.04, -0.56]), B: () => REST(true, [0.245, 0.035, -0.56]) }, DIR = v10(0.86, -0.4, 0.32), PLR = () => plierAt(SP.clone().add(v10(-0.075, 0.055, -0.055)), DIR, 0, 0.16);
+  }, AWAY = { A: () => REST2(false, [-0.23, 0.04, -0.56]), B: () => REST2(true, [0.245, 0.035, -0.56]) }, DIR = v10(0.86, -0.4, 0.32), PLR = () => plierAt(SP.clone().add(v10(-0.075, 0.055, -0.055)), DIR, 0, 0.16);
   const EL4 = { A: v10(...POS4.A.e), B: v10(...POS4.B.e) };
   const mouth = () => T6.him.roll.getWorldPosition(v10(0, 0, 0)).applyMatrix4(m12.copy(view.root.matrixWorld).invert());
   const STEP = {
@@ -49344,7 +50181,7 @@ function makeView3(ctx2, pl, w8, view) {
     }
     const st = Math.sin(ctx2.time * 31) * 1e-3 * bump1(k3, 0.1, 0.9);
     for (const s2 of [1, -1]) {
-      const left2 = s2 < 0, p2 = v10(s2 * (o2.mags ? 0.052 : 0.185), o2.mags ? -0.02 : 0.108, 0.02).applyMatrix4(T6.sack.matrix), T12 = camV([0, 0, 0], o2.mags ? [-s2 * 0.1, 0.16, -0.98] : [-s2 * 0.34, -0.1, -0.93], o2.mags ? [s2 * 0.93, 0.34, 0.1] : [s2 * 0.3, 0.92, -0.2], lerpF(CLAW, [[30, 20, 30, 30, 0], [44, 9, 60, 40, 0], [44, 2, 62, 42, 0], [46, -4, 62, 42, 0], [48, -11, 58, 40, 0]], ss(0, 0.25, k3)));
+      const left2 = s2 < 0, hug = !!o2.hug && !o2.mags, p2 = v10(s2 * (o2.mags ? 0.052 : hug ? 0.262 : 0.185), o2.mags ? -0.02 : hug ? 0.1 : 0.108, hug ? 0.05 : 0.02).applyMatrix4(T6.sack.matrix), T12 = camV([0, 0, 0], o2.mags ? [-s2 * 0.1, 0.16, -0.98] : hug ? [-s2 * 0.5, -0.13, -0.86] : [-s2 * 0.34, -0.1, -0.93], o2.mags ? [s2 * 0.93, 0.34, 0.1] : hug ? [s2 * 0.46, 0.86, -0.22] : [s2 * 0.3, 0.92, -0.2], lerpF(CLAW, [[30, 20, 30, 30, 0], [44, 9, 60, 40, 0], [44, 2, 62, 42, 0], [46, -4, 62, 42, 0], [48, -11, 58, 40, 0]], ss(0, 0.25, k3) * (hug ? 0.35 : 1)));
       T12.p.copy(p2).add(o2.mags ? v10(s2 * 0.022, st, 0.075) : v10(s2 * 0.012, 0.03 + st, 0.07));
       hand2(left2 ? "L" : "R", T12, followPalm(T12, v10(s2 * 0.3, -0.4, 0.06), 0.56));
     }
@@ -49529,7 +50366,7 @@ function makeView3(ctx2, pl, w8, view) {
   let warmL = 1;
   const lq4 = new Q10(), lw3 = v10(0, 0, 0);
   function lampcarry() {
-    const c5 = v10(0.205 + S16.x * 1.2, -0.212 - dn + S16.y * 1.2, -0.56), L4 = o2.bare ? T6.lampb : T6.lamp, fl = 0.92 + 0.08 * Math.sin(ctx2.time * 11) * Math.sin(ctx2.time * 7.3), lt = (o2.light ?? 1) * (o2.lit ?? 1);
+    const c5 = v10((o2.helm ? 0.3 : 0.205) + S16.x * 1.2, (o2.helm ? -0.285 : -0.212) - dn + S16.y * 1.2, -0.56), L4 = o2.bare ? T6.lampb : T6.lamp, fl = 0.92 + 0.08 * Math.sin(ctx2.time * 11) * Math.sin(ctx2.time * 7.3), lt = (o2.light ?? 1) * (o2.lit ?? 1);
     L4.visible = true;
     L4.position.copy(c5);
     L4.rotation.set(0.03 * Math.sin(bob), -0.55, 0.04 * Math.sin(bob * 0.5) * wk);
@@ -49666,6 +50503,7 @@ function makeView3(ctx2, pl, w8, view) {
     const T12 = camV(c5.toArray(), [-0.14, 0.95, -0.27], [0.26, 0.2, 0.94], [[9, 30, 16, 12, 0], [14, 7, 20, 12, 0], [9, 1, 21, 13, 0], [15, -3, 25, 15, 0], [24, -9, 27, 17, 0]]);
     hand2("R", T12, v10(0.34, -0.52, -0.2));
   }
+  let m0 = null;
   function bayo() {
     const u4 = k3, up = ss(0, 0.38, u4) * (1 - ss(0.44, 0.6, u4)), hit = ss(0.42, 0.6, u4) * (1 - ss(0.7, 1, u4)), W5 = T6.bayo;
     if (!W5) return;
@@ -49685,15 +50523,70 @@ function makeView3(ctx2, pl, w8, view) {
     fg3.addScaledVector(ax2, -fg3.dot(ax2)).normalize();
     bk.crossVectors(ax2, fg3).normalize().negate();
     bk.crossVectors(fg3, ax2).normalize();
-    const T12 = camV(c5.toArray(), fg3.toArray(), bk.toArray(), [[24, 34, 40, 30, 0], [70, 2, 80, 46, 0], [76, 0, 84, 48, 0], [80, -2, 84, 48, 0], [84, -5, 82, 46, 0]]);
+    const FB = [[24, 34, 40, 30, 0], [70, 2, 80, 46, 0], [76, 0, 84, 48, 0], [80, -2, 84, 48, 0], [84, -5, 82, 46, 0]];
+    const rs = o2.flip == null ? 1 - ss(0, 0.26, u4) * (1 - ss(0.8, 1, u4)) : 0, dsk = !!o2.lamp;
+    let el0 = v10(0.36, -0.5, -0.08);
+    if (T6.bsh) T6.bsh.visible = false;
+    if (rs > 0) {
+      let c12, ax1, fg1;
+      if (dsk) {
+        const f9 = v10(o2.lamp[0] - pl.pos.x, 0, o2.lamp[2] - pl.pos.z).normalize(), r4 = v10(-f9.z, 0, f9.x), at4 = (a6, b8, y2) => v10(pl.pos.x + f9.x * a6 + r4.x * b8, y2, pl.pos.z + f9.z * a6 + r4.z * b8), dr = (w32) => {
+          const q9 = w32.transformDirection(camera.matrixWorldInverse);
+          q9.z *= vm.k.value;
+          return q9.normalize();
+        }, G0 = at4(0.8, 0.285, 0.803), g5 = toCam(G0.clone());
+        ax1 = dr(v10(f9.x * 0.3 - r4.x * 0.95, 0.03, f9.z * 0.3 - r4.z * 0.95));
+        fg1 = dr(v10(f9.x * 0.97 - r4.x * 0.1, -0.04, f9.z * 0.97 - r4.z * 0.1));
+        const T9 = camV([0, 0, 0], fg1.toArray(), new V21().crossVectors(fg1, ax1).normalize().toArray(), FB);
+        c12 = g5.sub(a22.set(0, -0.03, -0.088).applyQuaternion(T9.q));
+        el0.lerp(toCam(at4(0.4, 0.4, 0.82)), rs);
+        const m9 = camera.matrixWorld.elements, tr = ss(0.42, 0.8, -(m9[8] * r4.x + m9[10] * r4.z));
+        c12.y -= 0.34 * tr;
+        el0.y -= 0.34 * tr;
+        bshade(G0, f9, r4, rs * (1 - cl(dn / 0.2)) * (1 - tr));
+      } else {
+        c12 = v10(0.285 + S16.x, -0.3 + S16.y, -0.5);
+        ax1 = v10(-0.66, 0.58, -0.48).normalize();
+        fg1 = v10(-0.45, -0.15, -0.88);
+      }
+      c12.y -= dn * 0.7;
+      c5.lerp(c12, rs);
+      ax2.lerp(ax1, rs).normalize();
+      fg3.lerp(fg1, rs);
+      fg3.addScaledVector(ax2, -fg3.dot(ax2)).normalize();
+      bk.crossVectors(fg3, ax2).normalize();
+    }
+    const T12 = camV(c5.toArray(), fg3.toArray(), bk.toArray(), rs > 0 ? lerpF(FB, [[14, 26, 34, 26, 0], [58, 3, 70, 40, 0], [64, 1, 74, 42, 0], [68, -2, 76, 44, 0], [72, -6, 76, 44, 0]], rs) : FB);
     W5.visible = true;
     W5.quaternion.setFromUnitVectors(a12.set(0, 1, 0), ax2);
     W5.rotateY(0.5);
     if (o2.flip) W5.rotateX(Math.PI * cl(o2.flip));
     a22.set(0, -0.03, -0.088).applyQuaternion(T12.q).add(T12.p);
     W5.position.copy(a22);
-    hand2("R", T12, v10(0.36, -0.5, -0.08));
+    hand2("R", T12, el0);
     sho.R = SHR;
+  }
+  function bshade(g5, f9, r4, k4) {
+    let m5 = T6.bsh;
+    if (!m5) {
+      const mt = new MeshBasicNodeMaterial({ color: 0, transparent: true, depthWrite: false });
+      mt.name = "bayo_sh";
+      const q9 = uv$1().sub(0.5).mul(vec2(0.8, 0.34)), seg2 = (a5, b8, w9) => {
+        const pa = q9.sub(vec2(...a5)), ba = vec2(b8[0] - a5[0], b8[1] - a5[1]), h2 = dot(pa, ba).div(dot(ba, ba)).clamp(0, 1);
+        return length(pa.sub(ba.mul(h2))).div(w9).pow(2).negate().exp();
+      };
+      mt.opacityNode = seg2([-0.19, -0.012], [0.33, -0.012], 0.026).mul(0.62).max(seg2([-5e-3, 0.015], [0.03, -0.13], 0.055).mul(0.78)).mul(m0 = uniform(1));
+      mt.mrtNode = mrt(ctx2.renderer.backend.isWebGPUBackend && ctx2.q !== "low" ? { normal: vec4(0), velocity: vec4(0) } : { normal: vec4(0) });
+      m5 = T6.bsh = new Mesh(new PlaneGeometry(0.8, 0.34).rotateX(-PI16 / 2), mt);
+      m5.renderOrder = 3;
+      m5.userData.k = m0;
+      m5.name = "bayo_sh";
+      ctx2.scene.add(m5);
+    }
+    m5.visible = k4 > 0.02;
+    m5.userData.k.value = k4;
+    m5.position.set(g5.x, 0.7725, g5.z);
+    m5.rotation.y = Math.atan2(-f9.x, -f9.z) - 0.3;
   }
   const POSE = { four: four2, join: (dt) => twoHands(dt, false), solo: (dt) => twoHands(dt, true), wireline, phone: phone2, crank, sackpull, wind, splice, capoil: null, helmet, tapepalm, lampcarry, orange, drag, raise, bayo };
   const v34 = {
@@ -49931,6 +50824,7 @@ function makeView3(ctx2, pl, w8, view) {
     t2 += dt;
     const vis = view.extOn;
     G6.visible = vis;
+    if (T6.bsh) T6.bsh.visible = false;
     runJobs(dt);
     if (!vis) {
       hideHands();
@@ -49938,6 +50832,7 @@ function makeView3(ctx2, pl, w8, view) {
       return;
     }
     inn = Math.min(1, inn + dt / 0.4);
+    if (act2 === "bayo" && v34.k === 0 && k3 > 0.85) k3 = 0;
     k3 += (v34.k - k3) * (1 - Math.exp(-dt * 16));
     if (Math.abs(v34.k - k3) < 1e-3) k3 = v34.k;
     dn = 0.42 * (1 - ss(0, 1, inn)) + (out > 0 ? 0.42 * ss(0, 1, 1 - out / 0.22) : 0);
@@ -52332,12 +53227,19 @@ async function start() {
   ctx.camera = new PerspectiveCamera(60, 1, 0.05, 900);
   ctx.input = makeInput(canvas, settings);
   const Q11 = { low: { cap: 1080, px: 0.8, min: 1.6 }, mid: { cap: 1620, px: 1.75, w: 2560 }, high: { cap: 2160, px: 2.7 }, ultra: { cap: 2880, px: 5 } }[ctx.q] || { cap: 1620, px: 1.75 };
-  const res = ctx.res = { k: 1, s: 1, lo: ctx.q === "low" ? 0.4 : 0.64, bad: 0, good: 0, hold: 3, pen: 6, fix: /*auto27+*/self.__pa ? 1 : /*auto27-*/url.has("rs") ? +url.get("rs") : 0 };
+  const res = ctx.res = { k: 1, s: 1, lo: ctx.q === "low" ? 0.4 : 0.64, bad: 0, good: 0, hold: 3, pen: 6, w: 1, fix: /*auto27+*/self.__pa ? 1 : /*auto27-*/url.has("rs") ? +url.get("rs") : 0 };
   const rescale = () => {
-    const p2 = renderer.getPixelRatio(), P3 = innerWidth * innerHeight * p2 * p2 / 1e6, s2 = res.fix || Math.min(1, Math.max(0.42, Math.sqrt(Q11.px * (Q11.min && p2 > Q11.cap / innerHeight + 0.01 ? 0.86 : 1) * res.k / P3)));
+    const p2 = renderer.getPixelRatio(), P3 = innerWidth * innerHeight * p2 * p2 / 1e6, s2 = res.fix || Math.min(1, Math.max(0.42, Math.sqrt(Q11.px * (Q11.min && p2 > Q11.cap / innerHeight + 0.01 ? 0.86 : 1) * res.k * res.w / P3)));
     res.s = /*auto27+*/self.__pa ? __pa.ratio(1)/2 : /*auto27-*/Math.round(s2 * 24) / 24;
     ctx.world?.post?.setScale?.(res.s);
   };
+  res.load = (w8) => {
+    if (res.w !== w8) {
+      res.w = w8;
+      rescale();
+    }
+  };
+  ctx.bus.on("beat", (e9) => res.load(e9.id === "f4" || e9.id === "f8" ? 0.84 : 1));
   const size = () => {
     const w8 = innerWidth, h2 = innerHeight, pr = url.get("pr") ? +url.get("pr") : Math.min(devicePixelRatio || 1, Math.max(Q11.cap / h2, Q11.min || 0), (Q11.w || 9999) / w8);
     renderer.setPixelRatio(/*auto27+*/self.__pa?2:/*auto27-*/pr);
@@ -52543,7 +53445,7 @@ async function start() {
         ctx.world.fixed?.(st);
         ctx.chars.fixed?.(st);
         ctx.physics.step();
-        ctx.input.endStep();
+        ctx.input.endStep(st);
         acc -= st;
         n9++;
       }

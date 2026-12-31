@@ -2302,6 +2302,7 @@ function uberMaterial(o = {}) {
       h.assign(mix(h, A2.a, kn));
     });
     {
+      c.assign(mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))).mul(vec3(1.06, 1, 0.92)), la.equal(LAY.rubble).or(lb.equal(LAY.rubble)).select(0.62, 0)));
       const rb = la.equal(LAY.rubble).select(k0.oneMinus(), 0).add(lb.equal(LAY.rubble).select(k0, 0)).clamp(0, 1).toVar();
       const g2 = mix(vec3(0.165, 0.15, 0.128), c, 0.72).toVar(), cov = smoothstep(0.44, 0.7, m2.g.mul(0.55).add(m1.g.mul(0.45)).add(h.oneMinus().sub(0.5).mul(0.35)));
       g2.assign(mix(g2, vec3(0.15, 0.135, 0.112).mul(m2.a.mul(0.35).add(0.82)), cov.mul(0.65)));
@@ -2463,7 +2464,8 @@ var SLOGANS = (W, G) => [[-44.3, 1.42, 3.8, 0.95, 0, G.x.lessThan(-0.7).and(W.x.
 var h2 = (i, k) => hash(i.x.mul(157.31).add(i.y.mul(41.17)).add(k * 13.7 + 3e3));
 function scars({ c, n: n2, r, ao, h, um, m1, m2, g }) {
   If(abs(normalWorldGeometry.y).lessThan(0.3), () => {
-    const W = positionWorld, G = normalWorldGeometry, west = W.x.lessThan(0.47), wst = west.select(1, 0).toVar(), inn = west.select(G.x.greaterThan(0.2), W.z.greaterThan(53).select(G.z.lessThan(-0.8).and(W.z.lessThan(53.63)), W.z.lessThan(0.47).select(G.z.greaterThan(0.2), true))).toVar(), post = W.x.greaterThan(1).and(W.z.greaterThan(1)).and(W.z.lessThan(53)).toVar(), P = vec2(west.select(W.z.negate(), post.select(atan(W.z.sub(W.z.div(9).round().mul(9)), W.x.sub(W.x.div(8).round().mul(8))).mul(-0.4).add(W.x.div(8).round().mul(3.7)).add(W.z.div(9).round().mul(5.3)), W.z.greaterThan(53).select(W.x.negate(), um.x))), W.y).toVar(), gPx = dFdx(P).toVar(), gPy = dFdy(P).toVar(), y2 = P.y, fl = y2.mod(4.4).toVar(), m3 = texture(MACRO, P.mul(vec2(1 / 3.1, 1 / 3.9)).add(0.13)).toVar(), m4a = texture(MACRO, P.mul(1 / 0.62).add(0.71)), m4b = texture(MACRO, vec2(P.x.mul(0.79).sub(P.y.mul(0.61)), P.x.mul(0.61).add(P.y.mul(0.79))).mul(1 / 0.97).add(0.23)), m4 = mix(m4a, m4b, smoothstep(0.4, 0.6, m1.g)).toVar();
+    const W = positionWorld, G = normalWorldGeometry, west = W.x.lessThan(0.47), wst = west.select(1, 0).toVar(), inn = west.select(G.x.greaterThan(0.2), W.z.greaterThan(53).select(G.z.lessThan(-0.8).and(W.z.lessThan(53.63)), W.z.lessThan(0.47).select(G.z.greaterThan(0.2), true))).toVar(), post = W.x.greaterThan(1).and(W.z.greaterThan(1)).and(W.z.lessThan(53)).toVar(), P = vec2(west.select(W.z.negate(), post.select(atan(W.z.sub(W.z.div(9).round().mul(9)), W.x.sub(W.x.div(8).round().mul(8))).mul(-0.4).add(W.x.div(8).round().mul(3.7)).add(W.z.div(9).round().mul(5.3)), W.z.greaterThan(53).select(W.x.negate(), um.x))), W.y).toVar(), gPx = dFdx(P).toVar(), gPy = dFdy(P).toVar(), y2 = P.y, fl = y2.mod(4.4).toVar(), m3 = texture(MACRO, P.mul(vec2(1 / 3.1, 1 / 3.9)).add(0.13)).toVar(), m4a = texture(MACRO, P.mul(1 / 0.62).add(0.71)), m4b = texture(MACRO, vec2(P.x.mul(0.79).sub(P.y.mul(0.61)), P.x.mul(0.61).add(P.y.mul(0.79))).mul(1 / 0.97).add(0.23)), m4 = mix(m4a, m4b, smoothstep(0.4, 0.6, m1.g)).toVar(), m5 = texture(MACRO, vec2(P.x.mul(0.87).add(P.y.mul(0.49)), P.y.mul(0.87).sub(P.x.mul(0.49))).mul(1 / 0.185).add(0.39)).toVar();
+    const pf = m4.g.mul(0.4).add(m2.a.mul(0.22)).add(m3.g.mul(0.42)).add(m3.r.sub(0.5).mul(0.15)).add(m5.g.sub(0.5).mul(0.11)).add(0.012).add(smoothstep(1.47, 1.45, fl).mul(0.05)).add(smoothstep(0.5, 0, fl).mul(0.1)).toVar(), pgx = dFdx(pf).toVar(), pgy = dFdy(pf).toVar(), pG = vec2(pgx.mul(gPy.y).sub(pgy.mul(gPx.y)), pgy.mul(gPx.x).sub(pgx.mul(gPy.x))).mul(gPx.x.mul(gPy.y).sub(gPx.y.mul(gPy.x)).sign()).toVar(), pD = pG.div(pG.length().max(1e-9)).toVar(), pw = max(float(45e-4), pgx.abs().add(pgy.abs())).toVar(), pnear = smoothstep(0.02, 6e-3, max(gPx.length(), gPy.length())).toVar();
     const box = (z, y0, y1, hw) => {
       const d = vec2(abs(P.x.sub(z)).sub(hw), abs(y2.sub((y0 + y1) / 2)).sub((y1 - y0) / 2));
       return max(d, 0).length().add(min(max(d.x, d.y), 0));
@@ -2492,13 +2494,17 @@ function scars({ c, n: n2, r, ao, h, um, m1, m2, g }) {
       const lime = vec3(0.4, 0.385, 0.345).mul(old.mul(0.42).add(0.72)).mul(grey.mul(0.9).add(0.8)).mul(U.day.mul(-0.17).add(1)), dado = vec3(0.06, 0.092, 0.076).mul(old.mul(0.5).add(0.75)).mul(grey.mul(1.2).add(0.75));
       const pc = mix(lime, dado, da).toVar();
       pc.assign(mix(pc, vec3(0.028, 0.03, 0.028), smoothstep(0.022, 0.012, abs(fl.sub(dz).sub(4e-3).add(m4.r.sub(0.5).mul(0.01)))).mul(0.7)));
-      const pf = m4.g.mul(0.42).add(m2.a.mul(0.26)).add(m3.g.mul(0.42)).add(da.mul(0.05)).add(smoothstep(0.5, 0, fl).mul(0.1)).toVar(), pk = smoothstep(0.668, 0.688, pf);
-      pc.assign(mix(pc, mix(vec3(0.262, 0.244, 0.208), vec3(0.2, 0.195, 0.168), da).mul(m2.g.mul(0.4).add(0.8)), pk.mul(0.88)));
-      pc.mulAssign(smoothstep(0.63, 0.668, pf).mul(pk.oneMinus()).mul(-0.22).add(1));
-      const tm = (q, k) => texture(MACRO, q).grad(gPx.mul(k), gPy.mul(k)), ff = (P2) => tm(P2.mul(vec2(1 / 5.3, 1 / 4.6)).add(vec2(0.31, 0.52)), vec2(1 / 5.3, 1 / 4.6)).r.mul(0.5).add(tm(P2.mul(1 / 1.45).add(0.2), 1 / 1.45).g.mul(0.34)).add(tm(P2.mul(1 / 0.41), 1 / 0.41).g.mul(0.1)), bias = smoothstep(0.75, 0.05, lo).mul(0.24).add(smoothstep(0.55, 0, wi).mul(wst.oneMinus().mul(0.07).add(0.17))).add(smoothstep(0.55, 0.05, fl).mul(0.1)).add(smoothstep(0.95, 0.05, ho).mul(0.2)).sub(wst.oneMinus().mul(0.022)).toVar(), F = ff(P).add(bias).toVar(), dF = vec2(0).toVar();
+      const pk = smoothstep(pw.negate(), pw, pf.sub(0.678)).toVar(), und = pf.sub(0.678).toVar(), dep = smoothstep(0.03, 0.062, und.add(m5.r.sub(0.5).mul(0.075)).add(m4.a.sub(0.5).mul(0.03))).toVar(), sh = smoothstep(0.026, 2e-3, und).mul(pk).mul(smoothstep(0.55, -0.65, pD.y).mul(0.62).add(0.3)).toVar(), lip2 = smoothstep(-0.013, -2e-3, und).mul(pk.oneMinus()).mul(pnear).toVar();
+      const uc = mix(mix(vec3(0.315, 0.298, 0.258), vec3(0.245, 0.24, 0.208), da), mix(vec3(0.205, 0.186, 0.154), vec3(0.158, 0.148, 0.124), da), dep).mul(m5.g.mul(0.42).add(m2.g.mul(0.36)).add(0.6));
+      pc.mulAssign(smoothstep(-0.1, -0.012, und).mul(pk.oneMinus()).mul(m5.r.mul(0.34)).oneMinus());
+      pc.assign(mix(pc, uc, pk));
+      pc.mulAssign(sh.mul(-0.66).add(1));
+      pc.assign(mix(pc, mix(vec3(0.46, 0.44, 0.39), vec3(0.3, 0.315, 0.27), da), lip2.mul(smoothstep(-0.75, 0.45, pD.y).mul(0.55).add(0.12))));
+      const tm = (q, k) => texture(MACRO, q).grad(gPx.mul(k), gPy.mul(k)), ff = (P2) => tm(P2.mul(vec2(1 / 5.3, 1 / 4.6)).add(vec2(0.31, 0.52)), vec2(1 / 5.3, 1 / 4.6)).r.mul(0.5).add(tm(P2.mul(1 / 1.45).add(0.2), 1 / 1.45).g.mul(0.34)).add(tm(P2.mul(1 / 0.41), 1 / 0.41).g.mul(0.1)), bias = smoothstep(0.75, 0.05, lo).mul(0.24).add(smoothstep(0.55, 0, wi).mul(wst.oneMinus().mul(0.07).add(0.17))).add(smoothstep(0.55, 0.05, fl).mul(0.1)).add(smoothstep(0.95, 0.05, ho).mul(0.2)).sub(wst.oneMinus().mul(0.022)).toVar(), F = ff(P).add(m5.g.sub(0.5).mul(0.045)).add(m4.a.sub(0.5).mul(0.022)).add(bias).toVar(), dF = vec2(0).toVar();
       const bk = smoothstep(0.59, 0.602, F).toVar(), rim = smoothstep(0.57, 0.594, F).mul(smoothstep(0.622, 0.6, F)).toVar();
       If(rim.greaterThan(2e-3), () => {
-        dF.assign(vec2(F.sub(ff(P.add(vec2(0.016, 0))).add(bias)), F.sub(ff(P.add(vec2(0, 0.016))).add(bias))));
+        const f0 = ff(P).toVar();
+        dF.assign(vec2(ff(P.add(vec2(0.016, 0))).sub(f0), ff(P.add(vec2(0, 0.016))).sub(f0)));
       });
       const bA = vec4(0.2, 0.2, 0.2, 0.5).toVar(), bB = vec4(0.5, 0.5, 0.9, 1).toVar();
       If(bk.greaterThan(2e-3).and(post.not()), () => {
@@ -2507,16 +2513,20 @@ function scars({ c, n: n2, r, ao, h, um, m1, m2, g }) {
         bB.assign(TX("B", buv).depth(int(LAY.redbrick)).grad(bx, by2));
       });
       const by = dot(bA.rgb, vec3(0.3, 0.59, 0.11)), bc = mix(vec3(by), bA.rgb, 0.46).mul(vec3(0.8, 0.75, 0.7)).mul(m2.g.mul(0.5).add(0.62)).mul(mix(vec3(1), vec3(1.75, 1.66, 1.52), U.day)).toVar();
-      bc.mulAssign(smoothstep(0.602, 0.66, F).mul(0.35).add(0.65));
+      {
+        const up2 = smoothstep(4e-3, -6e-3, dF.y).mul(0.5).add(0.5);
+        bc.mulAssign(smoothstep(0.6, 0.632, F).oneMinus().mul(up2).mul(-0.72).add(1));
+        bc.mulAssign(smoothstep(0.602, 0.69, F).mul(0.25).add(0.75));
+      }
       If(post, () => {
         bc.assign(c.mul(m2.g.mul(0.35).add(0.78)));
         bB.assign(vec4(n2, r, ao));
       });
       const ic = mix(pc, bc, bk).toVar();
-      ic.assign(mix(ic, mix(vec3(0.33, 0.305, 0.262), vec3(0.2, 0.195, 0.168), da), rim.mul(mix(float(0.75), float(0.5), da))));
+      ic.assign(mix(ic, mix(vec3(0.33, 0.305, 0.262), vec3(0.2, 0.195, 0.168), da), rim.mul(mix(float(0.75), float(0.5), da)).mul(m5.r.mul(0.7).add(0.45)).clamp(0, 1)));
       cc.assign(mix(cc, mix(cc.mul(0.55), pc.mul(tone).mul(seam.mul(-0.35).add(1)), smoothstep(0.66, 0.56, pf)), wst.oneMinus()));
       c.assign(mix(ic, cc, fr));
-      const nn2 = mix(mix(vec2(0.5), n2, 0.3), bB.xy, bk).add(dF.mul(rim).mul(9).clamp(-0.32, 0.32)).toVar();
+      const nn2 = mix(mix(vec2(0.5), n2, 0.3), bB.xy, bk).add(dF.mul(rim).mul(9).clamp(-0.32, 0.32)).add(pD.mul(lip2.add(sh.mul(0.5))).mul(bk.oneMinus()).mul(0.26)).toVar();
       n2.assign(mix(nn2, n2.add(vec2(0, seam.mul(fract(bd).sub(0.5).sign()).mul(0.16))), fr));
       r.assign(mix(mix(mix(float(0.86), float(0.52), da.mul(pk.oneMinus())), bB.z, bk), r, fr));
       ao.assign(mix(mix(ao.mul(0.4).add(0.6), bB.w, bk), ao, fr));
@@ -3601,4 +3611,4 @@ three/build/three.tsl.js:
    * SPDX-License-Identifier: MIT
    *)
 */
-//# sourceMappingURL=chunk-TMJ7KEJX.js.map
+//# sourceMappingURL=chunk-W3E4I2BA.js.map

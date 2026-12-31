@@ -8,7 +8,7 @@ import {
   makeCards,
   murk,
   softShadow
-} from "./chunk-EYN67LTH.js";
+} from "./chunk-4GYBJYQ3.js";
 import {
   AF,
   BK,
@@ -55,7 +55,7 @@ import {
   uberMaterial,
   weld,
   windowMaterial
-} from "./chunk-TMJ7KEJX.js";
+} from "./chunk-W3E4I2BA.js";
 import {
   AdditiveBlending,
   BackSide,
@@ -3383,7 +3383,7 @@ var soft = (n, p) => p.catch((e) => {
 async function makeThings(E) {
   const net = E.ctx.net;
   let col, last;
-  const [st, initial, cr] = await Promise.all([soft("stage.js", /*again*/__again(()=>import("./stage-TSVVF2GJ.js")/*again*/).then((m) => m.makeStage(E))), net.alley ? null : soft("\u584C", makeColl(E)), net.alley ? {} : soft("\u4EBA\u7FA4", makeCrowd(E))]);
+  const [st, initial, cr] = await Promise.all([soft("stage.js", /*again*/__again(()=>import("./stage-RGYP5SIL.js")/*again*/).then((m) => m.makeStage(E))), net.alley ? null : soft("\u584C", makeColl(E)), net.alley ? {} : soft("\u4EBA\u7FA4", makeCrowd(E))]);
   const noop = () => {
   };
   col = initial;
@@ -4395,7 +4395,10 @@ async function create(ctx) {
   const MC = { concrete: [0.62, 1, 0], brick: [0.55, 1, 0], wood: [0.4, 0.8, 0], sack: [0.6, 0.9, 0], metal: [0.2, 0.3, 1], dirt: [0.6, 1.2, 0], glass: [0.3, 0.4, 0.6], water: [0.5, 0.8, 0], flesh: [0, 0, 0], cloth: [0.25, 0.5, 0] };
   const fx = {
     muzzle(p, o = {}) {
-      flash(p, o.own ? 11 : 22, o.own ? 13 : 15, o.own ? 38 : 26, null, o.own ? 1 : 2.6);
+      {
+        const q2 = name === "dawn4" && !o.own;
+        flash(p, o.own ? 11 : q2 ? 8 : 22, o.own ? 13 : q2 ? 6.5 : 15, o.own ? 38 : 26, null, o.own ? 1 : 2.6);
+      }
       if (!o.own) {
         for (let i = 0; i < 2; i++) pt.emit(4, p, _v.set(0, 0, 0), 0.05, 0.28, 0.5, 0, 1, Math.random(), 0.9, 1);
       }
@@ -4709,4 +4712,4 @@ async function create(ctx) {
 export {
   create
 };
-//# sourceMappingURL=world-TBREENKM.js.map
+//# sourceMappingURL=world-V5EBX3VW.js.map
