@@ -35,9 +35,9 @@ export class ClothMaterial extends THREE.MeshPhysicalNodeMaterial { setupLightin
 // eye:盔檐阴影里角膜上留一粒小亮点(灯照不到也有),0 = 关;glint:灯在角膜上的高光上限,越小越暗
 const EYEDIR=vec3(-.16,.24,.957);
 export const TUNE=globalThis.__tune={catch:CATCH,eye:uniform(.22),glint:uniform(.24),skin:uniform(.94),skinc:uniform(new THREE.Vector3(1.07,.93,.79)),oil:uniform(1.25),dry:uniform(.03),soot3:uniform(1),hand3:uniform(1),hdirt:uniform(1),pore:uniform(1.35),soot:uniform(.62),cloth:uniform(.78),crumple:uniform(.17),gear:uniform(.85),drab:uniform(.75),drabc:uniform(new THREE.Vector3(1.08,1,.84)),drabe:uniform(new THREE.Vector2(0,.1))}; // drab:中国兵的蓝布往灰里拉多少(史实灰蓝),drabc 灰的偏色(再暖就成土黄,像日兵),drabe 多蓝才算蓝布;只动偏蓝的布,绑腿、带子、日兵不动
-const OURS=/^(he|feng|luo|cai|gu|qin|tao)$/;
+const OURS=/^(he|feng|luo|cai|gu|qin|tao|ding|heyao|shi|lu1|lu2)$/;
 export const FACEC=uniform(new THREE.Vector3(1,.97,.94));
-const SKINK={}, CLOTHK={}, SOOT={he:.12,feng:.47,luo:.71,cai:.29,gu:.83,qin:.58,tao:.05};
+const SKINK={}, CLOTHK={}, SOOT={he:.12,feng:.47,luo:.71,cai:.29,gu:.83,qin:.58,tao:.05,ding:.37,heyao:.66,shi:.21,lu1:.92,lu2:.76};
 let poreT;
 function noiseTex(n,f,rep=true){ const c=new Uint8Array(n*n*4); for(let y=0;y<n;y++)for(let x=0;x<n;x++){ const v=f(x,y); c.set([v[0],v[1],v[2],v[3]??255],(y*n+x)*4); } const t=new THREE.DataTexture(c,n,n); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=true; t.anisotropy=4; t.needsUpdate=true; return t; }
 // 可无缝平铺的毛孔高度 → 法线
@@ -89,7 +89,7 @@ export function clothMaterial(src,{detail=1,name='cloth',who}={}){
 export function lensMaterial(){ const m=new THREE.MeshPhysicalNodeMaterial({color:0x000000,roughness:.07,metalness:0,ior:1.52,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide}); m.name='lens'; m.mrtNode=mrt({normal:vec4(0)}); return m; }
 export function upgrade(root,o={}){ const done=new Map(); root.traverse(x=>{ if(!x.isMesh) return; const s=x.material; if(!done.has(s)) done.set(s,s.name==='skin'?skinMaterial(s,o):s.name==='lens'?lensMaterial():clothMaterial(s,{...o,name:s.name})); x.material=done.get(s); x.castShadow=x.receiveShadow=s.name!=='lens'; x.frustumCulled=false; }); return done; }
 // —— 战友的手和小臂(六个人;脸有自己的材质,skin 这一套只剩手)。贴图在胳膊上拉得长,毛孔一放大就成了豹纹斑:毛孔和烟灰压掉,换成褶子里的泥、大片深浅、指节的血色;肤色按人调
-const HANDK={he:[1,.98,.95],feng:[.98,.95,.92],luo:[.90,.86,.82],cai:[.86,.80,.74],gu:[1.06,1.05,1.04],qin:[1.03,1.0,.97]};
+const HANDK={he:[1,.98,.95],feng:[.98,.95,.92],luo:[.90,.86,.82],cai:[.86,.80,.74],gu:[1.06,1.05,1.04],qin:[1.03,1.0,.97],ding:[1.0,.96,.96],heyao:[.86,.76,.68],shi:[.86,.80,.76],lu1:[1.04,1.0,.98],lu2:[1.10,1.08,1.06]};
 export function handMaterial(src,o={}){ const m=skinMaterial(src,o), U=uv(), orm=texture(src.roughnessMap||src.aoMap,U), a=texture(src.map,U).rgb, b=texture(src.map,U).bias(2.6).rgb, n1=texture(poreMap(),U.mul(vec2(2.3,2.1)).add(SOOT[o.who]??.31)).a, n2=texture(poreMap(),U.mul(vec2(7.1,6.3)).add(.2)).a;
   const crease=smoothstep(.50,.92,orm.r).oneMinus().toVar(), dirt=smoothstep(.48,.78,n1).mul(.45), c=mix(a,b,.62), fine=dot(a,vec3(.3,.59,.11)).div(dot(b,vec3(.3,.59,.11)).max(.004)).clamp(.72,1.18), wn=normalWorld.y.mul(.5).add(.5);
   m.colorNode=c.mul(mix(float(1),fine,.45)).mul(vec3(...(HANDK[o.who]||[1,1,1]))).mul(TUNE.skin).mul(TUNE.hand3).mul(TUNE.skinc).mul(mix(vec3(1),vec3(.42,.33,.27),crease.mul(.85).mul(TUNE.hdirt))).mul(mix(vec3(1),vec3(.70,.64,.57),dirt.mul(TUNE.hdirt))).mul(n2.mul(.22).add(.89)).mul(mix(vec3(1.02,.97,.95),vec3(1),wn)).mul(vec3(.78,1.12,1.40)) /* 原来偏橘红(红比绿 3.8 倍),按脸的平均肤色和第一人称的手对齐 */.min(.8);
